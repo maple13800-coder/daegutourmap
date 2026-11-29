@@ -17,39 +17,31 @@
   <meta name="twitter:title" content="대구 여행 10개 코스 지도 (50사단 입영·면회·놀러오기 가이드)" />
   <meta name="twitter:description" content="대구 핵심 명소 50곳을 동선별 10개 코스로 정리한 인터랙티브 여행 지도" />
 
-  <!-- Pretendard & Noto Sans KR Fonts -->
+  <!-- Pretendard Fallback Webfont -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Leaflet 1.9.4 CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
   <style>
     :root {
-      --bg-app: #f8fafc;
-      --bg-surface: #ffffff;
-      --bg-subtle: #f1f5f9;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #94a3b8;
-      --border-light: #e2e8f0;
-      --border-focus: #cbd5e1;
-      --accent-dark: #0f172a;
-      --military-bg: #111827;
-      --military-gold: #facc15;
-      --naver-green: #03c75a;
-      --kakao-yellow: #fee500;
-      --kakao-text: #191919;
-      --sidebar-width: 424px;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-      --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-      --shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --surface-white: #ffffff;
+      --surface-gray: #f5f5f7;
+      --surface-gray-hover: #ebebef;
+      --glass-bg: rgba(255, 255, 255, 0.85);
+      --glass-bg-strong: rgba(255, 255, 255, 0.92);
+      --text-primary: #1d1d1f;
+      --text-secondary: #86868b;
+      --text-body: #424245;
+      --hairline: rgba(0, 0, 0, 0.08);
+      --hairline-subtle: rgba(0, 0, 0, 0.05);
+      --shadow-float: 0 8px 32px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.03);
+      --shadow-popup: 0 16px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+      --ios-blue: #007aff;
+      --panel-width: 396px;
+      --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --font-apple: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable", "Pretendard", sans-serif;
     }
 
     * {
@@ -63,11 +55,12 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: var(--font-sans);
-      background: var(--bg-app);
+      font-family: var(--font-apple);
+      background: var(--surface-gray);
       color: var(--text-primary);
       letter-spacing: -0.015em;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     button {
@@ -83,1167 +76,1026 @@
       color: inherit;
     }
 
-    /* App Layout */
+    svg.icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       App & Map Canvas
+       ========================================================================= */
     #app {
       position: relative;
       width: 100vw;
       height: 100vh;
       height: 100dvh;
-      display: flex;
+      overflow: hidden;
     }
 
     #map {
-      flex: 1;
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       z-index: 1;
-      background: #e9eef3;
+      background: #e8e8ed;
     }
 
-    /* 미니멀 모노톤 필터: 오직 배경 타일(.leaflet-tile-pane)에만 적용되어 마커·경로 선 원색 유지 */
+    /* 모노톤 필터: 오직 배경 타일(.leaflet-tile-pane)에만 적용하여 마커·경로 원색 유지 */
     .leaflet-tile-pane {
-      transition: filter 0.24s ease;
+      transition: filter 0.35s var(--ease-spring);
     }
 
     #map.map-style-mono .leaflet-tile-pane {
       filter: grayscale(85%) contrast(95%) brightness(105%);
     }
 
-    /* Sidebar (Desktop Left / Mobile Bottom Drawer) */
-    .sidebar {
+    .leaflet-control-attribution {
+      font-family: var(--font-apple) !important;
+      font-size: 10px !important;
+      color: var(--text-secondary) !important;
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 6px 0 0 0;
+      padding: 2px 7px !important;
+    }
+
+    /* =========================================================================
+       Apple Maps Floating Panel (Desktop) / Bottom Sheet (Mobile <= 768px)
+       ========================================================================= */
+    .sheet-panel {
       position: absolute;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: var(--sidebar-width);
-      background: var(--bg-surface);
-      border-right: 1px solid var(--border-light);
-      box-shadow: var(--shadow-md);
+      top: 16px;
+      left: 16px;
+      bottom: 16px;
+      width: var(--panel-width);
       z-index: 900;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--hairline);
+      border-radius: 20px;
+      box-shadow: var(--shadow-float);
       display: flex;
       flex-direction: column;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      transition: height 0.42s var(--ease-spring), transform 0.42s var(--ease-spring);
     }
 
-    .drawer-handle-area {
+    /* 상단 최소 고정 영역 */
+    .sheet-top-chrome {
+      flex: 0 0 auto;
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .sheet-grabber-zone {
       display: none;
     }
 
-    .sheet-collapsed-bar {
-      display: none;
-    }
-
-    .btn-mobile-sheet-fold {
-      display: none;
-    }
-
-    .sidebar-title-row {
+    .sheet-header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      padding: 15px 16px 10px;
     }
 
-    /* Sidebar Header */
-    .sidebar-header {
-      padding: 18px 20px 13px;
-      border-bottom: 1px solid var(--border-light);
-      background: var(--bg-surface);
-      flex-shrink: 0;
-    }
-
-    .brand-eyebrow {
-      display: inline-flex;
+    .sheet-header-left {
+      display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .sheet-main-title {
+      font-size: 17.5px;
       font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #475569;
-      background: var(--bg-subtle);
-      padding: 3.5px 9px;
-      border-radius: 999px;
-      margin-bottom: 7px;
-    }
-
-    .brand-eyebrow .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #dc2626;
-    }
-
-    .sidebar-title {
-      font-size: 19.5px;
-      font-weight: 800;
-      line-height: 1.28;
+      letter-spacing: -0.02em;
       color: var(--text-primary);
-      letter-spacing: -0.025em;
-    }
-
-    .sidebar-subtitle {
-      margin-top: 3px;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      line-height: 1.45;
-    }
-
-    /* Basecamp Quick Card */
-    .basecamp-bar {
-      margin-top: 11px;
-      padding: 9px 12px;
-      border-radius: var(--radius-md);
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .basecamp-bar:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
-    }
-
-    .basecamp-bar-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-
-    .basecamp-star-badge {
-      width: 27px;
-      height: 27px;
-      border-radius: 8px;
-      background: rgba(250, 204, 21, 0.16);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      color: var(--military-gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13.5px;
-      flex-shrink: 0;
-    }
-
-    .basecamp-bar-text {
-      min-width: 0;
-    }
-
-    .basecamp-bar-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .basecamp-bar-sub {
-      font-size: 11px;
-      color: #cbd5e1;
-      margin-top: 1px;
-    }
-
-    .basecamp-bar-action {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--military-gold);
-      background: rgba(255, 255, 255, 0.1);
-      padding: 4.5px 8px;
-      border-radius: 6px;
-      flex-shrink: 0;
-    }
-
-    /* Controls Bar */
-    .controls-section {
-      padding: 10px 18px;
-      border-bottom: 1px solid var(--border-light);
-      background: #fcfdfe;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .top-control-row {
-      display: flex;
-      gap: 6px;
-      align-items: stretch;
-    }
-
-    .btn-all-courses {
-      flex: 1;
-      min-width: 0;
-      padding: 8.5px 11px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      font-weight: 700;
-      display: flex;
+    .sheet-header-actions {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
       gap: 6px;
-      border: 1.5px solid var(--border-light);
-      background: var(--bg-surface);
+      flex-shrink: 0;
+    }
+
+    .icon-circle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(118, 118, 128, 0.12);
       color: var(--text-primary);
-      transition: all 0.18s ease;
-    }
-
-    .btn-top-share-copy {
-      padding: 8px 11px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1.5px solid #bfdbfe;
       display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-
-    .btn-top-share-copy:hover {
-      background: #dbeafe;
-      border-color: #93c5fd;
-    }
-
-    .btn-top-native-share {
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #fef9c3;
-      color: #191919;
-      border: 1.5px solid #fde047;
-      display: none;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-
-    .btn-top-native-share.supported {
-      display: inline-flex;
-    }
-
-    .btn-top-native-share:hover {
-      background: #fef08a;
-    }
-
-    .btn-all-courses:hover {
-      border-color: #94a3b8;
-      background: #f8fafc;
-    }
-
-    .btn-all-courses.active {
-      background: var(--accent-dark);
-      border-color: var(--accent-dark);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
-    }
-
-    .btn-all-courses .count-pill {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-    }
-
-    .btn-all-courses.active .count-pill {
-      background: rgba(255, 255, 255, 0.18);
-      color: #f8fafc;
-    }
-
-    /* Quick 1~10 Number Jump Bar */
-    .quick-course-bar {
-      display: grid;
-      grid-template-columns: repeat(10, 1fr);
-      gap: 4px;
-    }
-
-    .quick-num-btn {
-      height: 26px;
-      border-radius: 7px;
-      font-size: 11.5px;
-      font-weight: 800;
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-      border: 1px solid transparent;
-      display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.15s ease;
+      transition: background 0.2s var(--ease-spring), transform 0.2s var(--ease-spring);
+      flex-shrink: 0;
     }
 
-    .quick-num-btn:hover {
-      border-color: var(--q-color);
-      color: var(--q-color);
+    .icon-circle-btn:hover {
+      background: rgba(118, 118, 128, 0.2);
+    }
+
+    .icon-circle-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-circle-btn.mobile-only {
+      display: none;
+    }
+
+    /* 가로 스크롤 코스 선택 필 ('전체', '1'~'10') */
+    .course-pill-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 16px 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex-shrink: 0;
+    }
+
+    .course-pill-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .course-pill {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      background: rgba(118, 118, 128, 0.11);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.24s var(--ease-spring), color 0.24s var(--ease-spring), transform 0.18s var(--ease-spring);
+      white-space: nowrap;
+    }
+
+    .course-pill:hover {
+      background: rgba(118, 118, 128, 0.18);
+    }
+
+    .course-pill:active {
+      transform: scale(0.95);
+    }
+
+    .course-pill .pill-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--pill-accent, #1d1d1f);
+      flex-shrink: 0;
+    }
+
+    .course-pill.active {
+      background: var(--pill-accent, #1d1d1f);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .course-pill.active .pill-dot {
       background: #ffffff;
     }
 
-    .quick-num-btn.active {
-      background: var(--q-color);
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+    /* =========================================================================
+       바텀 시트 / 패널 내부 스크롤 영역 (모바일 카드 찌그러짐 완벽 방지)
+       ========================================================================= */
+    .sheet-scroll-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    /* Transport Filter Chips */
-    .filter-chips {
+    .sheet-scroll-body::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .sheet-scroll-body::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .sheet-scroll-body::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.16);
+      border-radius: 999px;
+    }
+
+    /* =========================================================================
+       선택된 코스 상세 뷰 (Apple Maps Route Sheet 스타일)
+       ========================================================================= */
+    .course-summary-card {
+      flex-shrink: 0;
+      background: var(--surface-white);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .summary-eyebrow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .summary-course-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--course-accent);
+    }
+
+    .summary-course-tag .tag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--course-accent);
+    }
+
+    .summary-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-gray);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background 0.18s var(--ease-spring);
+      flex-shrink: 0;
+    }
+
+    .summary-copy-btn:hover {
+      background: var(--surface-gray-hover);
+    }
+
+    .summary-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.28;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .summary-metrics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline-subtle);
+    }
+
+    .metric-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4.5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--surface-gray);
+      color: var(--text-body);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .metric-chip.primary-stat {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .summary-util-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-ios-subtle {
+      flex: 1;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--surface-gray);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.18s var(--ease-spring), transform 0.18s var(--ease-spring);
+    }
+
+    .btn-ios-subtle:hover {
+      background: var(--surface-gray-hover);
+    }
+
+    .btn-ios-subtle:active {
+      transform: scale(0.98);
+    }
+
+    /* 50사단 신병교육대 라이트 그레이(#F5F5F7) 인라인 카드 */
+    .basecamp-inline-card {
+      flex-shrink: 0;
+      background: var(--surface-gray);
+      border: 1px solid var(--hairline-subtle);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .basecamp-inline-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .basecamp-inline-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      min-width: 0;
+    }
+
+    .basecamp-inline-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--surface-white);
+      border: 1px solid var(--hairline);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .basecamp-inline-stats {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding-left: 28px;
+    }
+
+    .basecamp-inline-tip {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      padding-left: 28px;
+    }
+
+    .basecamp-inline-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 28px;
+      padding-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .text-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ios-blue);
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .text-link-btn:hover {
+      opacity: 0.75;
+    }
+
+    /* =========================================================================
+       iOS Apple Maps 스타일 세로 타임라인 (1 -> 2 -> 3 -> 4 -> 5)
+       ========================================================================= */
+    .ios-timeline-card {
+      flex-shrink: 0;
+      background: var(--surface-white);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 14px 14px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .timeline-section-label {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0 4px 10px;
+      border-bottom: 1px solid var(--hairline-subtle);
+      margin-bottom: 8px;
+    }
+
+    .ios-timeline-list {
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    /* 각 방문 장소 행 */
+    .tl-stop-row {
+      flex-shrink: 0;
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      cursor: pointer;
+      border-radius: 12px;
+      padding: 6px 6px;
+      transition: background 0.18s var(--ease-spring);
+    }
+
+    .tl-stop-row:hover {
+      background: var(--surface-gray);
+    }
+
+    .tl-stop-row.active {
+      background: var(--surface-gray);
+    }
+
+    .tl-rail-col {
+      flex: 0 0 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .tl-num-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--course-accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: transform 0.2s var(--ease-spring), box-shadow 0.2s var(--ease-spring);
+    }
+
+    .tl-stop-row.active .tl-num-badge {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .tl-stop-content {
+      flex: 1;
+      min-width: 0;
+      padding-bottom: 2px;
+    }
+
+    .tl-stop-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tl-stop-name {
+      font-size: 14.5px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .tl-stop-chevron {
+      color: #c7c7cc;
+      flex-shrink: 0;
+      transition: transform 0.18s var(--ease-spring), color 0.18s ease;
+    }
+
+    .tl-stop-row:hover .tl-stop-chevron,
+    .tl-stop-row.active .tl-stop-chevron {
+      color: var(--text-secondary);
+      transform: translateX(2px);
+    }
+
+    .tl-stop-desc {
+      margin-top: 3px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--text-secondary);
+    }
+
+    /* 구간 연결 행 (장소 A -> 장소 B 사이) */
+    .tl-leg-row {
+      flex-shrink: 0;
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      padding: 0 6px;
+    }
+
+    .tl-leg-line-col {
+      flex: 0 0 26px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .tl-leg-spine {
+      width: 0;
+      height: 100%;
+      min-height: 36px;
+      border-left: 1.75px solid rgba(0, 0, 0, 0.14);
+    }
+
+    .tl-leg-spine.dashed {
+      border-left-style: dashed;
+    }
+
+    .tl-leg-box {
+      flex: 1;
+      min-width: 0;
+      margin: 4px 0 6px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--surface-gray);
+      border: 1px solid var(--hairline-subtle);
+      cursor: pointer;
+      transition: background 0.18s var(--ease-spring);
+    }
+
+    .tl-leg-box:hover {
+      background: var(--surface-gray-hover);
+    }
+
+    .tl-leg-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tl-leg-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .tl-leg-info .leg-icon-wrap {
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .tl-leg-nav-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ext-route-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-white);
+      border: 1px solid var(--hairline);
+      transition: color 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .ext-route-link:hover {
+      color: var(--text-primary);
+      border-color: rgba(0, 0, 0, 0.2);
+    }
+
+    .tl-leg-tip {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--hairline-subtle);
+      font-size: 11.8px;
+      line-height: 1.45;
+      color: var(--text-body);
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .tl-leg-tip .tip-icon {
+      color: var(--text-secondary);
+      margin-top: 1.5px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       '전체' 코스 목록 뷰 (10개 코스 카드 리스트)
+       ========================================================================= */
+    .overview-filter-bar {
+      flex-shrink: 0;
       display: flex;
       gap: 6px;
       overflow-x: auto;
       scrollbar-width: none;
     }
 
-    .filter-chips::-webkit-scrollbar {
+    .overview-filter-bar::-webkit-scrollbar {
       display: none;
     }
 
-    .filter-chip {
-      padding: 4.5px 10px;
+    .overview-chip {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 11px;
       border-radius: 999px;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
+      background: var(--surface-white);
+      border: 1px solid var(--hairline);
       color: var(--text-secondary);
-      background: var(--bg-subtle);
-      border: 1px solid transparent;
-      white-space: nowrap;
-      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s var(--ease-spring);
     }
 
-    .filter-chip:hover {
-      background: #e2e8f0;
-      color: var(--text-primary);
+    .overview-chip.active {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #ffffff;
     }
 
-    .filter-chip.active {
-      background: #eef2ff;
-      border-color: #6366f1;
-      color: #4338ca;
-    }
-
-    /* Course List Scroll Area */
-    .course-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 14px 28px;
+    .overview-cards-stack {
+      flex-shrink: 0;
       display: flex;
       flex-direction: column;
+      gap: 9px;
+    }
+
+    .overview-course-card {
+      flex-shrink: 0;
+      background: var(--surface-white);
+      border: 1px solid var(--hairline);
+      border-radius: 15px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      background: var(--bg-app);
+      transition: background 0.2s var(--ease-spring), transform 0.2s var(--ease-spring);
     }
 
-    .course-list::-webkit-scrollbar {
-      width: 6px;
+    .overview-course-card:hover {
+      background: #fafafa;
     }
 
-    .course-list::-webkit-scrollbar-track {
-      background: transparent;
+    .overview-course-card:active {
+      transform: scale(0.985);
     }
 
-    .course-list::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 999px;
-    }
-
-    /* Course Card */
-    .course-card {
-      background: var(--bg-surface);
-      border-radius: 14px;
-      border: 1.5px solid var(--border-light);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .course-card:hover {
-      border-color: #cbd5e1;
-      box-shadow: var(--shadow-md);
-    }
-
-    .course-card.selected {
-      border-color: var(--course-color);
-      box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.12);
-    }
-
-    .course-card-header {
-      padding: 13px 15px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .course-card.selected .course-card-header {
-      background: linear-gradient(180deg, var(--course-tint) 0%, #ffffff 100%);
-      border-bottom: 1px solid var(--border-light);
-    }
-
-    .course-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .course-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--course-color);
-      background: var(--course-tint);
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-
-    .course-color-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--course-color);
-    }
-
-    .line-style-tag {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      background: var(--bg-subtle);
-      padding: 3px 7px;
-      border-radius: 6px;
-    }
-
-    .card-header-right {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .btn-card-copy-mini {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #1d4ed8;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      padding: 3px 7px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      transition: background 0.15s ease, transform 0.12s ease;
-      white-space: nowrap;
-    }
-
-    .btn-card-copy-mini:hover {
-      background: #dbeafe;
-      transform: translateY(-1px);
-    }
-
-    .course-share-action-bar {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .btn-course-copy-full {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 800;
-      background: var(--course-tint);
-      color: var(--course-color);
-      border: 1px solid var(--course-color);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: filter 0.15s ease, transform 0.12s ease;
-    }
-
-    .btn-course-copy-full:hover {
-      filter: brightness(0.96);
-      transform: translateY(-1px);
-    }
-
-    .btn-course-native-share {
-      padding: 8px 12px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 800;
-      background: #fee500;
-      color: #191919;
-      border: 1px solid rgba(25, 25, 25, 0.12);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      white-space: nowrap;
-      transition: filter 0.15s ease;
-    }
-
-    .btn-course-native-share.supported {
-      display: inline-flex;
-    }
-
-    .btn-course-native-share:hover {
-      filter: brightness(0.95);
-    }
-
-    /* Toast Notification */
-    .share-toast {
-      position: fixed;
-      left: 50%;
-      bottom: 32px;
-      transform: translate(-50%, 16px);
-      z-index: 9999;
-      background: rgba(15, 23, 42, 0.96);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
-      padding: 10px 16px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-      white-space: nowrap;
-    }
-
-    .share-toast.visible {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-
-    .share-toast .toast-check {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #22c55e;
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 900;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .course-name {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--text-primary);
-      line-height: 1.34;
-    }
-
-    .course-meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .meta-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      background: #f8fafc;
-      border: 1px solid var(--border-light);
-      padding: 2.5px 8px;
-      border-radius: 6px;
-    }
-
-    .course-preview-flow {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      padding-top: 1px;
-    }
-
-    .course-card.selected .course-preview-flow {
-      display: none;
-    }
-
-    /* Expanded Course Detail Body */
-    .course-detail-body {
-      display: none;
-      padding: 13px 14px 16px;
-      background: var(--bg-surface);
-    }
-
-    .course-card.selected .course-detail-body {
-      display: block;
-      animation: fadeSlideDown 0.2s ease-out;
-    }
-
-    @keyframes fadeSlideDown {
-      from {
-        opacity: 0;
-        transform: translateY(-4px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* 50th Division Departure Summary Card */
-    .basecamp-depart-card {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-left: 3.5px solid #0f172a;
-      border-radius: 10px;
-      padding: 10px 11px;
-      margin-bottom: 12px;
-    }
-
-    .depart-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 5px;
-    }
-
-    .depart-title {
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #0f172a;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .depart-title .star {
-      color: #eab308;
-    }
-
-    .depart-stats {
-      font-size: 13px;
-      font-weight: 800;
-      color: #1e293b;
-      margin-bottom: 4px;
-    }
-
-    .depart-stats span.highlight {
-      color: #2563eb;
-    }
-
-    .depart-tip {
-      font-size: 11.5px;
-      color: var(--text-secondary);
-      line-height: 1.42;
-      margin-bottom: 8px;
-    }
-
-    .depart-btn-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .btn-depart-map {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4.5px 9px;
-      border-radius: 6px;
-      background: #0f172a;
-      color: #ffffff;
-      transition: opacity 0.15s ease;
-    }
-
-    .btn-depart-map:hover {
-      opacity: 0.88;
-    }
-
-    .btn-fit-course-only {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4.5px 9px;
-      border-radius: 6px;
-      background: #e2e8f0;
-      color: #1e293b;
-      transition: background 0.15s ease;
-    }
-
-    .btn-fit-course-only:hover {
-      background: #cbd5e1;
-    }
-
-    /* External Navigation Mini Buttons (Naver / Kakao) */
-    .nav-links-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .btn-ext-nav {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 3.5px 7px;
-      border-radius: 5px;
-      font-size: 10.5px;
-      font-weight: 800;
-      line-height: 1;
-      transition: transform 0.12s ease, filter 0.12s ease;
-      white-space: nowrap;
-    }
-
-    .btn-ext-nav:hover {
-      transform: translateY(-1px);
-      filter: brightness(0.95);
-    }
-
-    .btn-ext-nav.naver {
-      background: var(--naver-green);
-      color: #ffffff;
-    }
-
-    .btn-ext-nav.kakao {
-      background: var(--kakao-yellow);
-      color: var(--kakao-text);
-      border: 1px solid rgba(25, 25, 25, 0.1);
-    }
-
-    /* Route Total Summary Bar */
-    .route-total-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      border-radius: 8px;
-      background: var(--course-tint);
-      margin-bottom: 11px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .route-total-bar .route-status-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--course-color);
-    }
-
-    /* Loading Spinner Inline */
-    .loading-inline {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #2563eb;
-    }
-
-    .spinner {
-      width: 12px;
-      height: 12px;
-      border: 2px solid #bfdbfe;
-      border-top-color: #2563eb;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* Vertical Timeline (Places + Segment Connectors) */
-    .timeline-wrapper {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .timeline-wrapper::before {
-      content: "";
-      position: absolute;
-      left: 15px;
-      top: 18px;
-      bottom: 18px;
-      width: 0;
-      border-left: 2.5px solid var(--course-color);
-      opacity: 0.35;
-      z-index: 0;
-    }
-
-    .timeline-wrapper.is-walking::before {
-      border-left-style: dashed;
-    }
-
-    .timeline-place-node {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: flex-start;
-      gap: 11px;
-      padding: 8px 9px 8px 3px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-
-    .timeline-place-node:hover {
-      background: #f8fafc;
-    }
-
-    .timeline-place-node.active {
-      background: var(--course-tint);
-    }
-
-    .place-step-num {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: var(--course-color);
-      color: #ffffff;
-      font-size: 12.5px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 0 0 3px #ffffff;
-    }
-
-    .timeline-place-node.active .place-step-num {
-      transform: scale(1.08);
-      box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px var(--course-color);
-    }
-
-    .place-info {
+    .ov-card-main {
       flex: 1;
       min-width: 0;
     }
 
-    .place-name-row {
+    .ov-card-top {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      gap: 7px;
+      margin-bottom: 4px;
     }
 
-    .place-name {
-      font-size: 13.5px;
-      font-weight: 800;
+    .ov-num-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--c-accent);
+    }
+
+    .ov-num-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--c-accent);
+    }
+
+    .ov-meta-text {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .ov-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
       color: var(--text-primary);
       line-height: 1.32;
+      margin-bottom: 4px;
     }
 
-    .place-focus-hint {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--course-color);
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      flex-shrink: 0;
-    }
-
-    .timeline-place-node:hover .place-focus-hint,
-    .timeline-place-node.active .place-focus-hint {
-      opacity: 1;
-    }
-
-    .place-desc {
-      margin-top: 2.5px;
-      font-size: 11.8px;
+    .ov-card-places {
+      font-size: 12px;
       color: var(--text-secondary);
-      line-height: 1.45;
-    }
-
-    /* Segment Leg Connector Card (Between Place i and Place i+1) */
-    .timeline-leg-card {
-      position: relative;
-      z-index: 1;
-      margin: 3px 0 3px 34px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .timeline-leg-card:hover {
-      background: #f1f5f9;
-      border-color: var(--course-color);
-      border-style: solid;
-    }
-
-    .timeline-leg-arrow {
-      position: absolute;
-      left: -25px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 1.5px solid var(--course-color);
-      color: var(--course-color);
-      font-size: 9px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .leg-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .leg-metric-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #1e293b;
-    }
-
-    .leg-metric-pill {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--course-color);
-    }
-
-    .leg-transit-tip {
-      margin-top: 6px;
-      padding-top: 5px;
-      border-top: 1px solid #e2e8f0;
-      font-size: 11.3px;
-      line-height: 1.42;
-      color: #334155;
-      display: flex;
-      align-items: flex-start;
-      gap: 5px;
-    }
-
-    .leg-transit-tip strong {
-      color: #0f172a;
-      font-weight: 700;
-    }
-
-    /* Floating Map Top-Right Legend & Controls */
-    .map-floating-bar {
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      z-index: 800;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      pointer-events: none;
-    }
-
-    .floating-group {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(226, 232, 240, 0.95);
-      border-radius: 999px;
-      padding: 4px 6px;
-      box-shadow: var(--shadow-md);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .legend-pill {
-      padding: 5px 11px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
-
-    .legend-line-walk {
-      width: 18px;
-      height: 0;
-      border-top: 3px dashed #dc2626;
-    }
-
-    .legend-line-car {
-      width: 18px;
-      height: 4px;
-      border-radius: 2px;
-      background: #15803d;
-    }
-
-    .floating-btn {
-      padding: 5.5px 11px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .floating-btn:hover {
-      color: var(--text-primary);
-      background: var(--bg-subtle);
-    }
-
-    .floating-btn.active {
-      background: var(--accent-dark);
-      color: #ffffff;
-    }
-
-    /* Active Course Floating Status Pill on Map */
-    .map-status-pill {
-      position: absolute;
-      top: 16px;
-      left: calc(var(--sidebar-width) + 16px);
-      z-index: 800;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid var(--border-light);
-      border-radius: 999px;
-      padding: 7px 14px;
-      box-shadow: var(--shadow-md);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      max-width: calc(100vw - var(--sidebar-width) - 430px);
-    }
-
-    .map-bottom-legend {
-      position: absolute;
-      bottom: 18px;
-      left: calc(var(--sidebar-width) + 16px);
-      z-index: 800;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(226, 232, 240, 0.95);
-      border-radius: 999px;
-      box-shadow: var(--shadow-md);
-      pointer-events: none;
-    }
-
-    .map-status-pill .status-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .map-status-pill .status-text {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .map-status-reset {
-      font-size: 11px;
-      font-weight: 700;
-      color: #2563eb;
-      padding-left: 4px;
+    .ov-card-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       flex-shrink: 0;
     }
 
-    /* Custom Leaflet Markers */
+    .ov-copy-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--surface-gray);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .ov-copy-icon-btn:hover {
+      background: var(--surface-gray-hover);
+      color: var(--text-primary);
+    }
+
+    /* Loading Spinner */
+    .ios-loading {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .ios-spinner {
+      width: 13px;
+      height: 13px;
+      border: 1.8px solid rgba(0, 0, 0, 0.14);
+      border-top-color: var(--text-primary);
+      border-radius: 50%;
+      animation: iosSpin 0.75s linear infinite;
+    }
+
+    @keyframes iosSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* =========================================================================
+       지도 위 플로팅 컨트롤 (iOS Segmented Control + 50사단 필 + 둥근 사각형 줌)
+       ========================================================================= */
+    .map-top-left-bar {
+      position: absolute;
+      top: 16px;
+      left: calc(var(--panel-width) + 32px);
+      z-index: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .floating-pill-btn {
+      pointer-events: auto;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-float);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.22s var(--ease-spring), color 0.22s var(--ease-spring), transform 0.18s var(--ease-spring);
+      white-space: nowrap;
+    }
+
+    .floating-pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .floating-pill-btn.active {
+      background: rgba(29, 29, 31, 0.9);
+      color: #ffffff;
+      border-color: rgba(29, 29, 31, 0.9);
+    }
+
+    /* 우측 상단 iOS Segmented Control ([모노톤 / 컬러 / 위성]) */
+    .map-top-right-bar {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 800;
+    }
+
+    .ios-segmented {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 62px);
+      padding: 3px;
+      border-radius: 11px;
+      background: rgba(238, 238, 242, 0.85);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-float);
+      user-select: none;
+    }
+
+    .ios-seg-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 62px;
+      height: calc(100% - 6px);
+      border-radius: 8.5px;
+      background: var(--surface-white);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+      transition: transform 0.34s var(--ease-spring);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .ios-seg-btn {
+      position: relative;
+      z-index: 1;
+      height: 30px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.22s var(--ease-spring);
+      white-space: nowrap;
+    }
+
+    .ios-seg-btn.active {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    /* 우측 하단(모바일은 우측 상단 아래) 둥근 사각형 Apple Maps 플로팅 줌 컨트롤 */
+    .ios-zoom-group {
+      position: absolute;
+      right: 16px;
+      bottom: 24px;
+      z-index: 800;
+      width: 40px;
+      border-radius: 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ios-zoom-btn {
+      width: 100%;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      transition: background 0.15s ease;
+    }
+
+    .ios-zoom-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .ios-zoom-btn:active {
+      background: rgba(0, 0, 0, 0.1);
+    }
+
+    .ios-zoom-divider {
+      height: 1px;
+      background: var(--hairline);
+      width: 100%;
+    }
+
+    /* =========================================================================
+       Custom Leaflet Markers, Popups & Tooltips (Apple Maps Aesthetic)
+       ========================================================================= */
     .custom-pin-wrapper {
       background: transparent;
       border: none;
     }
 
     .course-pin {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       background: var(--pin-color);
-      border: 3px solid #ffffff;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.3);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
       color: #ffffff;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      font-weight: 800;
+      font-family: var(--font-apple);
+      font-size: 13px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      transition: transform 0.26s var(--ease-spring), opacity 0.22s ease;
     }
 
     .course-pin:hover {
-      transform: scale(1.18);
+      transform: scale(1.16);
       opacity: 1 !important;
       z-index: 999;
     }
 
     .course-pin.is-active-place {
       transform: scale(1.22);
-      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.95), 0 0 0 8px var(--pin-color), 0 8px 20px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 0 0 3.5px #ffffff, 0 0 0 6.5px var(--pin-color), 0 8px 20px rgba(0, 0, 0, 0.28);
     }
 
-    /* Overview ('전체 코스 보기') Compact Semi-Transparent Marker to Prevent Downtown Overlap */
     .course-pin.is-overview-mini {
       width: 18px;
       height: 18px;
-      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
       font-size: 9.5px;
       font-weight: 700;
-      opacity: 0.64;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+      opacity: 0.65;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
     }
 
     .course-pin.is-overview-mini:hover {
-      transform: scale(1.45);
+      transform: scale(1.4);
       opacity: 1;
     }
 
-    /* Basecamp Marker (50th Infantry Division) */
+    /* 50사단 신병교육대 마커 (미니멀 차콜 블랙 & 화이트 스타 아이콘) */
     .basecamp-pin-container {
       position: relative;
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1251,153 +1103,151 @@
 
     .basecamp-pulse {
       position: absolute;
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      background: rgba(234, 179, 8, 0.32);
-      animation: basePulse 2.4s ease-out infinite;
+      background: rgba(29, 29, 31, 0.18);
+      animation: iosPulse 2.6s ease-out infinite;
       pointer-events: none;
     }
 
-    @keyframes basePulse {
-      0% {
-        transform: scale(0.85);
-        opacity: 0.85;
-      }
-      100% {
-        transform: scale(1.9);
-        opacity: 0;
-      }
+    @keyframes iosPulse {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      100% { transform: scale(1.85); opacity: 0; }
     }
 
-    .basecamp-shield {
+    .basecamp-badge {
       position: relative;
       z-index: 2;
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
-      border: 2.5px solid #facc15;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.38);
-      color: #facc15;
-      font-size: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #1d1d1f;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.18s ease;
+      transition: transform 0.22s var(--ease-spring);
     }
 
-    .basecamp-pin-container:hover .basecamp-shield {
-      transform: scale(1.12);
+    .basecamp-pin-container:hover .basecamp-badge {
+      transform: scale(1.1);
     }
 
     .basecamp-floating-label {
       position: absolute;
-      top: 40px;
+      top: 36px;
       left: 50%;
       transform: translateX(-50%);
-      background: #0f172a;
-      color: #ffffff;
-      border: 1px solid rgba(250, 204, 21, 0.65);
-      font-family: var(--font-sans);
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-primary);
+      border: 1px solid var(--hairline);
+      font-family: var(--font-apple);
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 2.5px 8px;
       border-radius: 999px;
       white-space: nowrap;
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
       pointer-events: none;
     }
 
-    .basecamp-floating-label span {
-      color: #facc15;
-      margin-right: 3px;
-    }
-
-    /* Reference Distance Badge on 50th Div Route */
+    /* 출발 도로 경로 위 거리 배지 */
     .ref-distance-badge {
-      background: rgba(15, 23, 42, 0.9);
-      color: #f8fafc;
-      border: 1px solid rgba(250, 204, 21, 0.55);
-      font-family: var(--font-sans);
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-primary);
+      border: 1px solid var(--hairline);
+      font-family: var(--font-apple);
       font-size: 11px;
-      font-weight: 700;
-      padding: 3.5px 9px;
+      font-weight: 600;
+      padding: 3px 9px;
       border-radius: 999px;
       white-space: nowrap;
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
       transform: translate(-50%, -50%);
     }
 
-    /* Segment Sticky Tooltip */
+    /* 구간 호버 툴팁 */
     .leaflet-tooltip.segment-tooltip {
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(29, 29, 31, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-family: var(--font-sans);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: var(--font-apple);
       font-size: 12px;
       line-height: 1.45;
-      box-shadow: var(--shadow-md);
+      box-shadow: var(--shadow-popup);
     }
 
     .leaflet-tooltip.segment-tooltip::before {
-      border-top-color: rgba(15, 23, 42, 0.94);
+      border-top-color: rgba(29, 29, 31, 0.9);
     }
 
     .seg-tt-title {
-      font-weight: 800;
+      font-weight: 700;
       font-size: 12px;
-      color: #f8fafc;
+      color: #ffffff;
       margin-bottom: 2px;
     }
 
     .seg-tt-meta {
-      font-weight: 700;
-      color: #facc15;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
       font-size: 11.5px;
     }
 
     .seg-tt-tip {
       font-size: 11px;
-      color: #cbd5e1;
-      margin-top: 2px;
-      max-width: 240px;
+      color: rgba(255, 255, 255, 0.7);
+      margin-top: 3px;
+      max-width: 230px;
       white-space: normal;
     }
 
-    /* Custom Leaflet Popup */
+    /* Apple Maps 스타일 팝업 */
     .leaflet-popup-content-wrapper {
-      border-radius: 16px !important;
+      background: var(--glass-bg-strong) !important;
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-radius: 18px !important;
       padding: 0 !important;
-      box-shadow: var(--shadow-lg) !important;
-      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: var(--shadow-popup) !important;
+      border: 1px solid var(--hairline);
       overflow: hidden;
     }
 
     .leaflet-popup-content {
       margin: 0 !important;
-      width: 296px !important;
-      font-family: var(--font-sans);
+      width: 280px !important;
+      font-family: var(--font-apple);
     }
 
     .leaflet-popup-tip {
-      box-shadow: var(--shadow-md) !important;
+      background: rgba(255, 255, 255, 0.92) !important;
+      box-shadow: var(--shadow-card) !important;
     }
 
     .leaflet-container a.leaflet-popup-close-button {
-      top: 10px !important;
-      right: 10px !important;
-      width: 26px !important;
-      height: 26px !important;
+      top: 11px !important;
+      right: 11px !important;
+      width: 24px !important;
+      height: 24px !important;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.06) !important;
-      color: #475569 !important;
+      background: rgba(118, 118, 128, 0.14) !important;
+      color: var(--text-secondary) !important;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px !important;
+      font-size: 15px !important;
       padding: 0 !important;
     }
 
@@ -1405,436 +1255,364 @@
       padding: 15px 16px 14px;
     }
 
-    .popup-badge-row {
+    .popup-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      padding-right: 26px;
       display: flex;
       align-items: center;
       gap: 6px;
-      padding-right: 26px;
-      margin-bottom: 7px;
-      flex-wrap: wrap;
-    }
-
-    .popup-course-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-      color: #ffffff;
-    }
-
-    .popup-step-pill {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      background: var(--bg-subtle);
-      padding: 3px 7px;
-      border-radius: 6px;
     }
 
     .popup-title {
-      font-size: 15.5px;
-      font-weight: 800;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
       color: var(--text-primary);
-      line-height: 1.32;
+      line-height: 1.3;
       margin-bottom: 3px;
     }
 
-    .popup-course-sub {
-      font-size: 11.5px;
-      font-weight: 600;
+    .popup-sub {
+      font-size: 12px;
       color: var(--text-secondary);
-      margin-bottom: 8px;
+      margin-bottom: 9px;
     }
 
     .popup-desc {
-      font-size: 12.2px;
-      line-height: 1.5;
-      color: #334155;
-      background: #f8fafc;
-      border: 1px solid var(--border-light);
-      padding: 8.5px 10px;
-      border-radius: 10px;
-      margin-bottom: 10px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--text-body);
+      margin-bottom: 12px;
     }
 
     .popup-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border-light);
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline-subtle);
     }
 
-    .popup-action-btn {
-      padding: 5px 10px;
-      border-radius: 7px;
-      font-size: 11.5px;
-      font-weight: 700;
+    .popup-primary-btn {
+      padding: 5.5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
       color: #ffffff;
+      background: var(--text-primary);
+      white-space: nowrap;
       transition: opacity 0.15s ease;
+    }
+
+    .popup-primary-btn:hover {
+      opacity: 0.88;
+    }
+
+    /* =========================================================================
+       Toast Notification (iOS Dynamic Capsule Style)
+       ========================================================================= */
+    .ios-toast {
+      position: fixed;
+      left: 50%;
+      top: 20px;
+      transform: translate(-50%, -20px) scale(0.95);
+      z-index: 9999;
+      background: rgba(29, 29, 31, 0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      padding: 9px 16px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s var(--ease-spring), transform 0.3s var(--ease-spring);
       white-space: nowrap;
     }
 
-    .popup-action-btn:hover {
-      opacity: 0.9;
+    .ios-toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
     }
 
-    .leaflet-control-attribution {
-      font-size: 10px !important;
-      background: rgba(255, 255, 255, 0.82) !important;
-      backdrop-filter: blur(4px);
-      border-radius: 6px 0 0 0;
+    .ios-toast .check-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #34c759;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
-    /* Tablet Adjustment */
+    /* =========================================================================
+       Tablet & Mobile Bottom Sheet (<= 768px)
+       ========================================================================= */
     @media (min-width: 769px) and (max-width: 1060px) {
       :root {
-        --sidebar-width: 368px;
+        --panel-width: 356px;
       }
     }
 
-    /* Mobile Smartphone Bottom Sheet Optimization (<= 768px) */
     @media (max-width: 768px) {
-      .map-status-pill,
-      .map-bottom-legend {
-        display: none;
+      .map-top-left-bar {
+        top: 12px;
+        left: 12px;
       }
 
-      .map-floating-bar {
-        top: 10px;
-        left: 10px;
-        right: 10px;
-        gap: 6px;
-        justify-content: space-between;
+      .floating-pill-btn {
+        height: 34px;
+        padding: 0 11px;
+        font-size: 12px;
       }
 
-      .floating-btn {
-        padding: 5px 9px;
-        font-size: 11px;
+      .map-top-right-bar {
+        top: 12px;
+        right: 12px;
       }
 
-      /* 바텀 시트에 가려지지 않도록 모바일 줌(+/-) 컨트롤을 우측 상단 아래로 배치 */
-      .leaflet-bottom.leaflet-right {
-        top: 52px;
+      .ios-segmented {
+        grid-template-columns: repeat(3, 52px);
+      }
+
+      .ios-seg-thumb {
+        width: 52px;
+      }
+
+      .ios-seg-btn {
+        height: 28px;
+        font-size: 11.5px;
+      }
+
+      /* 줌 컨트롤: 바텀 시트에 가리지 않도록 우측 상단 세그먼트 컨트롤 바로 아래 정렬 */
+      .ios-zoom-group {
+        top: 54px;
         bottom: auto;
-        right: 10px;
+        right: 12px;
+        width: 38px;
       }
 
-      .leaflet-right .leaflet-control-zoom {
-        margin-right: 0 !important;
-        margin-top: 0 !important;
-        border: none !important;
-        box-shadow: var(--shadow-md) !important;
-        border-radius: 10px !important;
-        overflow: hidden;
+      .ios-zoom-btn {
+        height: 38px;
       }
 
-      /* 모바일 토스트 알림은 상단에 표시하여 바텀 시트와 겹침 방지 */
-      .share-toast {
+      .ios-toast {
         top: 56px;
-        bottom: auto;
-        transform: translate(-50%, -12px);
         font-size: 12.5px;
-        padding: 9px 14px;
       }
 
-      .share-toast.visible {
-        transform: translate(-50%, 0);
-      }
-
-      /* 지도는 전체 화면(100vw x 100dvh), 사이드바는 하단 바텀 시트(Bottom Sheet) */
-      .sidebar {
+      /* 모바일 바텀 시트 */
+      .sheet-panel {
         position: fixed;
         top: auto;
         left: 0;
         right: 0;
         bottom: 0;
         width: 100%;
-        height: 46dvh;
+        height: 50vh;
+        height: 50dvh;
         max-height: 88dvh;
-        border-right: none;
-        border-top: 1px solid var(--border-light);
         border-radius: 22px 22px 0 0;
-        box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.16);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.1);
         will-change: height;
       }
 
-      .sidebar.is-dragging {
+      .sheet-panel.is-dragging {
         transition: none !important;
       }
 
-      .sidebar.drawer-collapsed {
-        height: calc(86px + env(safe-area-inset-bottom, 0px));
+      .sheet-panel.sheet-collapsed {
+        height: calc(102px + env(safe-area-inset-bottom, 0px));
       }
 
-      .sidebar.drawer-half {
-        height: 46dvh;
+      .sheet-panel.sheet-half {
+        height: 50vh;
+        height: 50dvh;
       }
 
-      .sidebar.drawer-expanded {
-        height: 85dvh;
+      .sheet-panel.sheet-expanded {
+        height: 86vh;
+        height: 86dvh;
       }
 
-      .drawer-handle-area {
+      .sheet-grabber-zone {
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 9px 16px 5px;
+        padding: 8px 0 4px;
         cursor: grab;
-        flex-shrink: 0;
         touch-action: none;
         user-select: none;
       }
 
-      .drawer-pill {
-        width: 42px;
+      .sheet-grabber-bar {
+        width: 36px;
         height: 5px;
         border-radius: 999px;
-        background: #cbd5e1;
+        background: rgba(60, 60, 67, 0.26);
       }
 
-      /* 바텀 시트 접힘(Collapsed) 상태 전용 미니 바 */
-      .sidebar.drawer-collapsed .sheet-collapsed-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 4px 16px 10px;
+      .sheet-header-row {
+        padding: 4px 16px 8px;
       }
 
-      .collapsed-course-label {
-        font-size: 13.5px;
-        font-weight: 800;
-        color: var(--text-primary);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        min-width: 0;
-      }
-
-      .collapsed-course-dot {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        flex-shrink: 0;
-      }
-
-      .collapsed-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        flex-shrink: 0;
-      }
-
-      .btn-sheet-expand {
-        padding: 6px 11px;
-        border-radius: 999px;
-        font-size: 11.5px;
-        font-weight: 800;
-        background: var(--accent-dark);
-        color: #ffffff;
-      }
-
-      .btn-mobile-sheet-fold {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        padding: 4.5px 9px;
-        border-radius: 999px;
-        font-size: 11px;
-        font-weight: 700;
-        background: var(--bg-subtle);
-        color: var(--text-secondary);
-        border: 1px solid var(--border-light);
-        flex-shrink: 0;
-      }
-
-      .sidebar-header {
-        padding: 4px 16px 9px;
-      }
-
-      .brand-eyebrow,
-      .sidebar-subtitle {
-        display: none;
-      }
-
-      .sidebar-title {
+      .sheet-main-title {
         font-size: 16.5px;
       }
 
-      .basecamp-bar {
-        margin-top: 8px;
-        padding: 7.5px 10px;
+      .icon-circle-btn.mobile-only {
+        display: inline-flex;
       }
 
-      .sidebar.drawer-collapsed .sidebar-header,
-      .sidebar.drawer-collapsed .controls-section,
-      .sidebar.drawer-collapsed .course-list {
+      .course-pill-strip {
+        padding: 0 14px 10px;
+      }
+
+      .sheet-scroll-body {
+        padding: 12px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .sheet-panel.sheet-collapsed .sheet-scroll-body {
         display: none;
       }
 
-      .controls-section {
-        padding: 8px 14px;
-        gap: 7px;
-      }
-
-      .btn-all-courses .count-pill {
-        display: none;
-      }
-
-      .course-list {
-        padding: 10px 12px 26px;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior: contain;
+      .sheet-panel.sheet-collapsed .sheet-top-chrome {
+        border-bottom: none;
       }
     }
   </style>
 </head>
 <body>
   <div id="app">
-    <!-- Sidebar / Mobile Bottom Sheet -->
-    <aside id="sidebar" class="sidebar drawer-half" aria-label="대구 여행 코스 목록 및 구간별 이동 타임라인">
-      <div id="drawerHandle" class="drawer-handle-area" title="위아래로 드래그하거나 탭하여 시트 높이 조절">
-        <div class="drawer-pill"></div>
+    <!-- Fullscreen Map Canvas -->
+    <main id="map" class="map-style-mono" aria-label="대구광역시 여행 코스 지도"></main>
+
+    <!-- Top-Left Floating Pill: 50사단 출발 경로 토글 -->
+    <div class="map-top-left-bar">
+      <button id="btnBaseRoutePill" class="floating-pill-btn active" type="button" title="육군 제50보병사단 신병교육대 출발 경로 표시">
+        <span id="basePillIcon"></span>
+        <span>50사단 출발</span>
+      </button>
+    </div>
+
+    <!-- Top-Right iOS Segmented Control: [모노톤 / 컬러 / 위성] -->
+    <div class="map-top-right-bar">
+      <div class="ios-segmented" role="tablist" aria-label="지도 배경 스타일 전환">
+        <div id="segThumb" class="ios-seg-thumb"></div>
+        <button class="ios-seg-btn active" data-map-style="mono" data-idx="0" type="button">모노톤</button>
+        <button class="ios-seg-btn" data-map-style="color" data-idx="1" type="button">컬러</button>
+        <button class="ios-seg-btn" data-map-style="satellite" data-idx="2" type="button">위성</button>
       </div>
+    </div>
 
-      <!-- 모바일 바텀 시트 접힘(Collapsed) 상태 요약 바 -->
-      <div id="sheetCollapsedBar" class="sheet-collapsed-bar">
-        <div class="collapsed-course-label">
-          <span id="collapsedDot" class="collapsed-course-dot" style="background: #dc2626;"></span>
-          <span id="collapsedTitle">코스 1. 대구 근대골목 도보 투어</span>
-        </div>
-        <div class="collapsed-actions">
-          <button id="btnCollapsedCopy" class="btn-card-copy-mini" type="button">🔗 링크 복사</button>
-          <button id="btnSheetExpand" class="btn-sheet-expand" type="button">코스 펼치기 ▲</button>
-        </div>
-      </div>
+    <!-- Custom Rounded-Square Floating Zoom Buttons (+ / -) -->
+    <div class="ios-zoom-group" role="group" aria-label="지도 확대 및 축소">
+      <button id="btnZoomIn" class="ios-zoom-btn" type="button" aria-label="확대"></button>
+      <div class="ios-zoom-divider"></div>
+      <button id="btnZoomOut" class="ios-zoom-btn" type="button" aria-label="축소"></button>
+    </div>
 
-      <div id="sidebarHeader" class="sidebar-header">
-        <div class="brand-eyebrow">
-          <span class="dot"></span>
-          <span>OSRM REAL-ROAD ROUTING · 10 COURSES</span>
+    <!-- Apple Maps Floating Panel (Desktop) / Bottom Sheet (Mobile) -->
+    <aside id="sheetPanel" class="sheet-panel sheet-half" aria-label="대구 여행 코스 안내 시트">
+      <!-- 최소화 고정 상단 영역: 핸들바 + 1줄 헤더 + 가로 스크롤 코스 필 -->
+      <div id="sheetTopChrome" class="sheet-top-chrome">
+        <div id="sheetGrabber" class="sheet-grabber-zone" title="드래그하여 시트 높이 조절">
+          <div class="sheet-grabber-bar"></div>
         </div>
-        <div class="sidebar-title-row">
-          <h1 class="sidebar-title">대구 여행 10개 코스 지도</h1>
-          <button id="btnMobileSheetFold" class="btn-mobile-sheet-fold" type="button">지도 넓게 ▼</button>
-        </div>
-        <p class="sidebar-subtitle">50사단 입영·면회·놀러오기 가이드 · 실시간 길찾기 연동</p>
 
-        <div id="basecampBar" class="basecamp-bar" role="button" tabindex="0" aria-label="육군 제50보병사단 신병교육대 기준점 위치 보기">
-          <div class="basecamp-bar-left">
-            <div class="basecamp-star-badge">★</div>
-            <div class="basecamp-bar-text">
-              <div class="basecamp-bar-title">육군 제50보병사단 신병교육대</div>
-              <div class="basecamp-bar-sub">출발 기준점 · 대구 북구 학정동 (강철부대)</div>
-            </div>
+        <div id="sheetHeaderRow" class="sheet-header-row">
+          <div class="sheet-header-left">
+            <h1 id="sheetMainTitle" class="sheet-main-title">대구 여행 10선</h1>
           </div>
-          <span class="basecamp-bar-action">기준점 보기</span>
+          <div class="sheet-header-actions">
+            <button id="btnHeaderShare" class="icon-circle-btn" type="button" title="현재 코스 링크 복사 및 공유" aria-label="코스 공유 및 링크 복사"></button>
+            <button id="btnHeaderCopy" class="icon-circle-btn" type="button" title="이 코스 링크 복사" aria-label="링크 복사"></button>
+            <button id="btnSheetToggle" class="icon-circle-btn mobile-only" type="button" title="시트 접기 및 펼치기" aria-label="시트 높이 전환"></button>
+          </div>
         </div>
+
+        <div id="coursePillStrip" class="course-pill-strip" role="tablist" aria-label="코스 선택"></div>
       </div>
 
-      <div class="controls-section">
-        <div class="top-control-row">
-          <button id="btnAllCourses" class="btn-all-courses" type="button">
-            <span>전체 코스 보기</span>
-            <span class="count-pill">10개 · 미니 핀</span>
-          </button>
-          <button id="btnTopCopyLink" class="btn-top-share-copy" type="button" title="현재 선택된 코스 바로가기 링크 복사">
-            <span id="btnTopCopyLabel">🔗 이 코스 링크 복사</span>
-          </button>
-          <button id="btnTopNativeShare" class="btn-top-native-share" type="button" title="카카오톡·메시지 등으로 바로 공유">
-            📤 공유
-          </button>
-        </div>
-
-        <div id="quickCourseBar" class="quick-course-bar" aria-label="코스 번호 빠른 이동"></div>
-
-        <div class="filter-chips" role="tablist" aria-label="권장 이동수단 필터">
-          <button class="filter-chip active" data-filter="all" type="button">전체 (10)</button>
-          <button class="filter-chip" data-filter="도보" type="button">🚶 도보 점선 (3)</button>
-          <button class="filter-chip" data-filter="대중교통" type="button">🚇 대중교통·택시 (4)</button>
-          <button class="filter-chip" data-filter="자차" type="button">🚗 자차 실선 (3)</button>
-        </div>
-      </div>
-
-      <div id="courseList" class="course-list"></div>
+      <!-- 유연한 세로 스크롤 본문 영역 (min-height: 0 적용) -->
+      <div id="sheetScrollBody" class="sheet-scroll-body"></div>
     </aside>
 
-    <!-- Map Canvas (기본 모노톤 필터 활성화) -->
-    <main id="map" class="map-style-mono" aria-label="대구광역시 여행 코스 실제 경로 지도"></main>
-
-    <!-- Desktop Active Status Pill -->
-    <div id="mapStatusPill" class="map-status-pill">
-      <span id="statusDot" class="status-dot" style="background: #dc2626;"></span>
-      <span id="statusText" class="status-text">코스 1 불러오는 중...</span>
-      <button id="statusResetBtn" class="map-status-reset" type="button">전체 보기</button>
-    </div>
-
-    <!-- Desktop Bottom-Left Line Style Legend -->
-    <div class="map-bottom-legend">
-      <div class="legend-pill" aria-label="경로 선 스타일 범례">
-        <span class="legend-item"><span class="legend-line-walk"></span>도보(점선)</span>
-        <span class="legend-item"><span class="legend-line-car"></span>자차·도로(실선)</span>
-      </div>
-    </div>
-
-    <!-- Floating Map Style Toggle & 50th Div Route Toggle (Top-Right) -->
-    <div class="map-floating-bar">
-      <div class="floating-group">
-        <button id="btnToggleBaseRoute" class="floating-btn active" type="button" title="50사단 신병교육대에서 1번 장소까지의 실제 도로 출발 경로 표시">
-          ★ 50사단 출발경로
-        </button>
-      </div>
-      <div class="floating-group" role="group" aria-label="배경 지도 스타일 전환">
-        <button class="floating-btn active" data-map-style="mono" type="button">모노톤</button>
-        <button class="floating-btn" data-map-style="color" type="button">컬러 지도</button>
-        <button class="floating-btn" data-map-style="satellite" type="button">위성 지도</button>
-      </div>
-    </div>
-
-    <!-- 클립보드 링크 복사 완료 토스트 알림 -->
-    <div id="shareToast" class="share-toast" role="status" aria-live="polite">
-      <span class="toast-check">✓</span>
-      <span id="shareToastText">링크가 복사되었습니다!</span>
+    <!-- iOS Capsule Toast Notification -->
+    <div id="iosToast" class="ios-toast" role="status" aria-live="polite">
+      <span id="toastCheckIcon" class="check-badge"></span>
+      <span id="iosToastText">링크가 복사되었습니다!</span>
     </div>
   </div>
 
-  <!-- Leaflet 1.9.4 Core JS -->
+  <!-- Leaflet 1.9.4 JS & PolylineDecorator 1.6.0 -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <!-- Leaflet.PolylineDecorator 1.6.0 (경로 진행 방향 화살표 데코레이터) -->
   <script src="https://unpkg.com/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.js"></script>
 
   <script>
     // =========================================================================
-    // 1. 기준점(50사단 신병교육대) 및 10개 코스(50곳) 데이터 + 구간별 대구 대중교통 팁
+    // 1. Apple SF Symbols 스타일 단색 라인 SVG 아이콘 세트 (stroke-width: 1.75)
+    // =========================================================================
+    function svgIcon(inner, size = 16) {
+      return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    }
+
+    const ICONS = {
+      walk: (s = 15) => svgIcon('<circle cx="12.5" cy="4.5" r="1.75"/><path d="M9.5 14l2-5 3 2.5v4"/><path d="M8 9.5l3.5-.5"/><path d="M10.5 14L8 20"/><path d="M13 15.5L15.5 20"/>', s),
+      car: (s = 15) => svgIcon('<path d="M5 16.5h14v-3.8l-2.1-4.7H7.1L5 12.7v3.8Z"/><path d="M6.5 16.5v2m11-2v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>', s),
+      transit: (s = 15) => svgIcon('<rect x="6" y="3.5" width="12" height="14" rx="3"/><path d="M6 10.5h12"/><circle cx="9.2" cy="14.2" r="0.9"/><circle cx="14.8" cy="14.2" r="0.9"/><path d="M8.5 20.5l1.8-3m5.2 3l-1.8-3"/>', s),
+      pin: (s = 14) => svgIcon('<path d="M12 20.5s-5.5-4.8-5.5-9.3a5.5 5.5 0 1 1 11 0c0 4.5-5.5 9.3-5.5 9.3Z"/><circle cx="12" cy="11.2" r="2"/>', s),
+      star: (s = 14) => svgIcon('<polygon points="12 3.4 14.6 8.7 20.5 9.5 16.2 13.7 17.2 19.6 12 16.8 6.8 19.6 7.8 13.7 3.5 9.5 9.4 8.7"/>', s),
+      starFilled: (s = 14) => `<svg class="icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 3.2 14.8 8.8 21 9.7 16.5 14 17.6 20.2 12 17.3 6.4 20.2 7.5 14 3 9.7 9.2 8.8"/></svg>`,
+      share: (s = 16) => svgIcon('<path d="M12 3.5v11"/><path d="M8.5 7L12 3.5 15.5 7"/><path d="M5.5 12.5v6a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-6"/>', s),
+      link: (s = 15) => svgIcon('<path d="M10 13a4.5 4.5 0 0 0 6.36 0l2.47-2.47a4.5 4.5 0 0 0-6.36-6.36L11 5.64"/><path d="M14 11a4.5 4.5 0 0 0-6.36 0l-2.47 2.47a4.5 4.5 0 0 0 6.36 6.36L13 18.36"/>', s),
+      arrowUpRight: (s = 12) => svgIcon('<path d="M7 17L17 7"/><path d="M8.5 7H17v8.5"/>', s),
+      chevronRight: (s = 15) => svgIcon('<path d="M9.5 6.5L15 12l-5.5 5.5"/>', s),
+      chevronLeft: (s = 15) => svgIcon('<path d="M14.5 6.5L9 12l5.5 5.5"/>', s),
+      chevronDown: (s = 16) => svgIcon('<path d="M6.5 9.5L12 15l5.5-5.5"/>', s),
+      chevronUp: (s = 16) => svgIcon('<path d="M6.5 14.5L12 9l5.5 5.5"/>', s),
+      info: (s = 14) => svgIcon('<circle cx="12" cy="12" r="8.5"/><path d="M12 11.5v4.2"/><path d="M12 8.2h.01"/>', s),
+      route: (s = 14) => svgIcon('<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18h4.3a3.5 3.5 0 0 0 0-7h-1a3.5 3.5 0 0 1 0-7h4.3"/>', s),
+      plus: (s = 17) => svgIcon('<path d="M12 6v12"/><path d="M6 12h12"/>', s),
+      minus: (s = 17) => svgIcon('<path d="M6 12h12"/>', s),
+      check: (s = 12) => svgIcon('<path d="M5.5 12.5l4.2 4.2L18.5 7.8"/>', s)
+    };
+
+    // 정적 아이콘 주입
+    document.getElementById("basePillIcon").innerHTML = ICONS.star(14);
+    document.getElementById("btnZoomIn").innerHTML = ICONS.plus(17);
+    document.getElementById("btnZoomOut").innerHTML = ICONS.minus(17);
+    document.getElementById("btnHeaderShare").innerHTML = ICONS.share(16);
+    document.getElementById("btnHeaderCopy").innerHTML = ICONS.link(15);
+    document.getElementById("btnSheetToggle").innerHTML = ICONS.chevronDown(16);
+    document.getElementById("toastCheckIcon").innerHTML = ICONS.check(12);
+
+    // =========================================================================
+    // 2. 기준점(50사단 신병교육대) 및 10개 코스(50곳) 데이터 (이모지 완전 배제)
     // =========================================================================
     const BASECAMP = {
       name: "육군 제50보병사단 신병교육대",
       shortName: "50사단 신병교육대",
-      region: "대구광역시 북구 학정동 (호국로 일원)",
+      region: "대구 북구 학정동 (호국로 일원)",
       lat: 35.9522,
       lng: 128.5688,
       desc: "대구 북구 학정동에 위치한 강철부대 신병교육대입니다. 입영 전 식사나 수료식 후 외출·복귀 시 각 여행 코스 1번 장소까지의 실도로 거리·소요시간 기준점입니다."
     };
 
-    /**
-     * routeProfile:
-     *  - "foot": OSRM foot 프로필 호출 + 점선(dashArray) 렌더링 (코스 1, 2, 4)
-     *  - "driving": OSRM driving 프로필 호출 + 실선 렌더링
-     * routeStyleType:
-     *  - "walk": 점선 (코스 1, 2, 4)
-     *  - "car": 굵은 실선 (코스 7, 8, 9)
-     *  - "transit": 도로 실선 + 구간별 대구 대중교통·택시 팁 병기 (코스 3, 5, 6, 10)
-     */
     const COURSES = [
       {
         id: 1,
@@ -1845,9 +1623,8 @@
         transportCategory: "도보",
         osrmProfile: "foot",
         routeStyleType: "walk",
-        color: "#DC2626",
-        tint: "#FEF2F2",
-        departTip: "3호선 칠곡경대병원역 → 청라언덕역 직통(약 28분) 또는 택시로 신천대로 경유 시 편리합니다.",
+        color: "#E03131",
+        departTip: "3호선 칠곡경대병원역에서 청라언덕역까지 직통(약 28분) 또는 택시 신천대로 경유 시 편리합니다.",
         places: [
           {
             order: 1,
@@ -1902,7 +1679,6 @@
         osrmProfile: "foot",
         routeStyleType: "walk",
         color: "#EA580C",
-        tint: "#FFF7ED",
         departTip: "3호선(칠곡경대병원역→명덕역) 후 1호선 환승 반월당역 하차, 또는 택시 이용 시 도심 중심부로 직결됩니다.",
         places: [
           {
@@ -1958,8 +1734,7 @@
         osrmProfile: "driving",
         routeStyleType: "transit",
         color: "#D97706",
-        tint: "#FFFBEB",
-        departTip: "택시(신천대로 경유 약 22분) 또는 3호선 칠곡경대병원역 → 대봉교역/건들바위역 하차 후 이동이 편리합니다.",
+        departTip: "택시(신천대로 경유 약 22분) 또는 3호선 칠곡경대병원역에서 대봉교역 하차 후 이동이 편리합니다.",
         places: [
           {
             order: 1,
@@ -1998,10 +1773,10 @@
           }
         ],
         legTips: [
-          "🚶 도보 이동 추천 (약 8~10분) · 달구벌대로(경대병원역) 횡단보도를 건너 방천시장 입구로 바로 이어집니다.",
-          "🚶 도보 이동 추천 (약 7분) · 김광석길 남단에서 방천시장 서편 대봉동 골목으로 바로 연결됩니다.",
-          "🚝 대구 3호선 모노레일 직결! · [대봉교역] 승차 → [수성못역] 하차 (5정거장, 약 9분) 후 도보 5분.",
-          "🚕 택시 기본요금(약 4분) 또는 시내버스(수성3·401번) · 도보 이동 시 수성못 북편에서 들안로 따라 약 15분."
+          "도보 이동 추천(약 8~10분) · 달구벌대로(경대병원역) 횡단보도를 건너 방천시장 입구로 이어집니다.",
+          "도보 이동 추천(약 7분) · 김광석길 남단에서 방천시장 서편 대봉동 골목으로 바로 연결됩니다.",
+          "대구 3호선 모노레일 직결 · [대봉교역] 승차 후 [수성못역] 하차(5정거장, 약 9분) 후 도보 5분.",
+          "택시 기본요금(약 4분) 또는 시내버스(수성3·401번) · 도보 시 수성못 북편에서 들안로 따라 약 15분."
         ]
       },
       {
@@ -2013,9 +1788,8 @@
         transportCategory: "도보",
         osrmProfile: "foot",
         routeStyleType: "walk",
-        color: "#7C3AED",
-        tint: "#F5F3FF",
-        departTip: "3호선 칠곡경대병원역 → 서문시장역 환승 없이 한 번에 직결(약 26분)되어 뚜벅이 여행자에게 최적입니다!",
+        color: "#8E44AD",
+        departTip: "3호선 칠곡경대병원역에서 서문시장역까지 환승 없이 직결(약 26분)되어 도보 여행자에게 최적입니다.",
         places: [
           {
             order: 1,
@@ -2069,9 +1843,8 @@
         transportCategory: "대중교통",
         osrmProfile: "driving",
         routeStyleType: "transit",
-        color: "#2563EB",
-        tint: "#EFF6FF",
-        departTip: "3호선(북구청역/달성공원역) + 버스 환승 또는 택시(약 18분)로 북구·중구 경계 권역에 빠르게 도착합니다.",
+        color: "#007AFF",
+        departTip: "3호선(북구청역/달성공원역) 버스 환승 또는 택시(약 18분)로 북구·중구 경계 권역에 빠르게 도착합니다.",
         places: [
           {
             order: 1,
@@ -2110,10 +1883,10 @@
           }
         ],
         legTips: [
-          "🚶 도보 이동 추천 (약 5분) · 중앙로역 북편에서 대구역 광장 방향으로 직진하면 바로 콘서트하우스입니다.",
-          "🚌 시내버스(523·708번, 약 7분) 또는 도보(약 13분) · 대구역 지하도/육교 건너 호암로 직진 구간입니다.",
-          "🚶 도보 이동 추천 (약 7분) · 오페라하우스에서 고성로를 따라 서쪽으로 걸으면 축구전용구장이 나타납니다.",
-          "🚇 지하철 1호선([대구역]→[칠성시장역] 1정거장) 또는 🚕 택시 기본요금(약 6분) 이동을 추천합니다."
+          "도보 이동 추천(약 5분) · 중앙로역 북편에서 대구역 광장 방향으로 직진하면 바로 콘서트하우스입니다.",
+          "시내버스(523·708번, 약 7분) 또는 도보(약 13분) · 대구역 건너편 호암로 직진 구간입니다.",
+          "도보 이동 추천(약 7분) · 오페라하우스에서 고성로를 따라 서쪽으로 걸으면 축구전용구장이 나타납니다.",
+          "지하철 1호선([대구역]→[칠성시장역] 1정거장) 또는 택시 기본요금(약 6분) 이동을 추천합니다."
         ]
       },
       {
@@ -2125,9 +1898,8 @@
         transportCategory: "대중교통",
         osrmProfile: "driving",
         routeStyleType: "transit",
-        color: "#DB2777",
-        tint: "#FDF2F8",
-        departTip: "택시(신천대로~성서 방면 약 25분) 또는 3호선(신남역) → 2호선 환승 [두류역] 하차 시 편리합니다.",
+        color: "#E11D48",
+        departTip: "택시(신천대로~성서 방면 약 25분) 또는 3호선(신남역)에서 2호선 환승 후 [두류역] 하차 시 편리합니다.",
         places: [
           {
             order: 1,
@@ -2166,10 +1938,10 @@
           }
         ],
         legTips: [
-          "🚶 도보 이동 추천 (약 10분) · 성당못·두류공원 산책로를 따라 이월드 정문 및 타워 방면으로 이어집니다.",
-          "🚕 택시 강력 추천 (약 13분) · 앞산 큰골 케이블카 승강장까지 오르막 진입로가 있어 버스보다 택시가 훨씬 수월합니다.",
-          "🚕 택시(약 7분) 또는 시내버스(앞산순환 410·남구1번) · 앞산순환로를 따라 서쪽 빨래터공원으로 이동합니다.",
-          "🚕 택시 기본요금(약 5분) 또는 시내버스(410-1번) · 식사 후 1호선 [안지랑역]에서 지하철 복귀가 편리합니다."
+          "도보 이동 추천(약 10분) · 성당못·두류공원 산책로를 따라 이월드 정문 및 타워 방면으로 이어집니다.",
+          "택시 추천(약 13분) · 앞산 큰골 케이블카 승강장까지 오르막 진입로가 있어 택시가 훨씬 수월합니다.",
+          "택시(약 7분) 또는 시내버스(앞산순환 410·남구1번) · 앞산순환로를 따라 서쪽 빨래터공원으로 이동합니다.",
+          "택시 기본요금(약 5분) 또는 시내버스(410-1번) · 식사 후 1호선 [안지랑역]에서 지하철 복귀가 편리합니다."
         ]
       },
       {
@@ -2182,8 +1954,7 @@
         osrmProfile: "driving",
         routeStyleType: "car",
         color: "#0891B2",
-        tint: "#ECFEFF",
-        departTip: "신천대로 → 무학터널 또는 범안로를 경유하면 학정동(50사단)에서 수성구 박물관·미술관 권역까지 쾌적하게 주행합니다.",
+        departTip: "신천대로와 무학터널을 경유하면 학정동(50사단)에서 수성구 박물관·미술관 권역까지 쾌적하게 주행합니다.",
         places: [
           {
             order: 1,
@@ -2222,10 +1993,10 @@
           }
         ],
         legTips: [
-          "자차 이동 (달구벌대로~미술관로 경유) · 미술관 통합 주차장 이용 시 간송미술관·대구미술관 모두 관람 가능합니다.",
-          "바로 인접 구간 · 주차 후 두 미술관 사이 산책 데크로 도보 3분 이동이 가능합니다.",
-          "자차 약 4분 거리 · 미술관로에서 유니버시아드로를 따라 내려오면 곧바로 라팍 경기장입니다.",
-          "범안로(유료도로) 이용 시 수성알파시티에서 가창 용계교차로까지 신호 정체 없이 약 15분 만에 주파합니다."
+          "자차 이동(달구벌대로~미술관로 경유) · 통합 주차장 이용 시 간송미술관과 대구미술관 모두 관람 가능합니다.",
+          "인접 구간 · 주차 후 두 미술관 사이 야외 산책 데크로 도보 3분 이동이 가능합니다.",
+          "자차 약 4분 거리 · 미술관로에서 유니버시아드로를 따라 내려오면 곧바로 야구장입니다.",
+          "범안로 이용 시 수성알파시티에서 가창 용계교차로까지 신호 정체 없이 약 15분 만에 도착합니다."
         ]
       },
       {
@@ -2237,9 +2008,8 @@
         transportCategory: "자차",
         osrmProfile: "driving",
         routeStyleType: "car",
-        color: "#15803D",
-        tint: "#F0FDF4",
-        departTip: "50사단(학정동)에서 도심 정체 구간을 거치지 않고 호국로·팔공산터널(한티재)로 바로 넘어가는 최단 드라이브 코스입니다!",
+        color: "#16A34A",
+        departTip: "50사단(학정동)에서 도심 정체를 거치지 않고 호국로·팔공산터널로 바로 넘어가는 최단 드라이브 코스입니다.",
         places: [
           {
             order: 1,
@@ -2278,7 +2048,7 @@
           }
         ],
         legTips: [
-          "팔공산터널·팔공산순환도로를 따라 부계면에서 동화지구(케이블카)로 넘어오는 쾌적한 산악 드라이브 구간입니다.",
+          "팔공산터널·팔공산순환도로를 따라 부계면에서 동화지구(케이블카)로 넘어오는 산악 드라이브 구간입니다.",
           "팔공산케이블카 주차장에서 동화사 집단시설지구까지는 차량 4분 거리로 매우 가깝습니다.",
           "백안삼거리에서 팔공로를 따라 남쪽으로 내려오면 고즈넉한 둔산동 옻골마을 입구에 닿습니다.",
           "공항교·아양교 방면으로 진입해 평화시장 공영주차장에 주차 후 명물 닭똥집 골목을 즐기세요."
@@ -2293,9 +2063,8 @@
         transportCategory: "자차",
         osrmProfile: "driving",
         routeStyleType: "car",
-        color: "#4338CA",
-        tint: "#EEF2FF",
-        departTip: "대구외곽순환고속도로(칠곡IC → 다사IC) 개통 덕분에 50사단 인근에서 강정고령보까지 약 20분이면 빠르게 도착합니다!",
+        color: "#5856D6",
+        departTip: "대구외곽순환고속도로(칠곡IC→다사IC)를 이용하면 50사단 인근에서 강정고령보까지 약 20분 만에 도착합니다.",
         places: [
           {
             order: 1,
@@ -2337,7 +2106,7 @@
           "낙동강변 도로를 따라 남쪽으로 내려가 화원유원지(사문진 나루터) 주차장으로 진입합니다.",
           "화원읍 본리리 산자락 길을 따라 올라가면 조용하고 정겨운 마비정 벽화마을 공영주차장입니다.",
           "옥포읍 기세리 방면으로 내려오면 드넓은 옥연지 호수를 품은 송해공원 주차장과 바로 연결됩니다.",
-          "테크노폴리스로 경유 남하 · 휴양림 주차 후 반딧불이 전기차/셔틀버스로 대견사 정상 부근까지 오를 수 있습니다."
+          "테크노폴리스로 경유 남하 · 휴양림 주차 후 반딧불이 전기차·셔틀버스로 대견사 정상 부근까지 오를 수 있습니다."
         ]
       },
       {
@@ -2349,9 +2118,8 @@
         transportCategory: "대중교통",
         osrmProfile: "driving",
         routeStyleType: "transit",
-        color: "#65A30D",
-        tint: "#F7FEE7",
-        departTip: "50사단 신병교육대에서 1번 칠곡경대병원역까지 약 1.2km(택시 4분 / 도보 16분)! 수료 후 동대구역 KTX 복귀 동선으로 최고입니다.",
+        color: "#5C940D",
+        departTip: "50사단 신병교육대에서 1번 칠곡경대병원역까지 약 1.2km(택시 4분 / 도보 16분)로 수료 후 KTX 복귀에 최적입니다.",
         places: [
           {
             order: 1,
@@ -2390,16 +2158,16 @@
           }
         ],
         legTips: [
-          "🚝 대구 3호선 모노레일 직결! · [칠곡경대병원역] 승차 → [달성공원역] 하차 (14정거장, 약 24분, 금호강 도하 뷰 포인트!).",
-          "🚕 택시 추천(약 11분) 또는 3호선([공단역]) + 시내버스(북구3번 [노곡교] 하차) 후 보도교로 하중도 진입.",
-          "🚕 택시 추천(약 14분) 또는 시내버스(북구2·706번 환승) · 침산교·산격대교를 건너 경북대 북문 로데오로 이동합니다.",
-          "🚌 시내버스 직통(937·413·동구2번, 약 18분) 또는 🚕 택시(약 10분) · 관람 후 동대구역 KTX 바로 탑승!"
+          "대구 3호선 모노레일 직결 · [칠곡경대병원역] 승차 후 [달성공원역] 하차(14정거장, 약 24분, 금호강 도하 뷰).",
+          "택시 추천(약 11분) 또는 3호선([공단역]) + 시내버스(북구3번 [노곡교] 하차) 후 보도교로 하중도 진입.",
+          "택시 추천(약 14분) 또는 시내버스(북구2·706번) · 침산교·산격대교를 건너 경북대 북문 로데오로 이동합니다.",
+          "시내버스 직통(937·413·동구2번, 약 18분) 또는 택시(약 10분) · 관람 후 동대구역 KTX 바로 탑승 가능."
         ]
       }
     ];
 
     // =========================================================================
-    // 2. 거리·시간 포맷 및 네이버 지도 / 카카오맵 실전 길찾기 링크 생성기
+    // 3. 거리·시간 포맷 및 네이버/카카오 길찾기 URL 생성기
     // =========================================================================
     function getHaversineMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
@@ -2430,10 +2198,6 @@
       return `약 ${mins}분`;
     }
 
-    /**
-     * 네이버 지도 길찾기 URL (EPSG:3857 웹 메르카토르 변환 기반 출발지 A -> 도착지 B + 이동수단 직결)
-     * mode: "walk" | "transit" | "car"
-     */
     function buildNaverRouteUrl(sLat, sLng, sName, eLat, eLng, eName, mode = "car") {
       const pStart = L.CRS.EPSG3857.project(L.latLng(sLat, sLng));
       const pEnd = L.CRS.EPSG3857.project(L.latLng(eLat, eLng));
@@ -2442,9 +2206,6 @@
       return `https://map.naver.com/p/directions/${pStart.x.toFixed(2)},${pStart.y.toFixed(2)},${cleanStart},,/${pEnd.x.toFixed(2)},${pEnd.y.toFixed(2)},${cleanEnd},,/-/${mode}`;
     }
 
-    /**
-     * 카카오맵 공식 길찾기 연동 URL (PC 웹 및 모바일 카카오맵 앱 자동 연결)
-     */
     function buildKakaoRouteUrl(eLat, eLng, eName) {
       const cleanEnd = encodeURIComponent(eName.replace(/,/g, " "));
       return `https://map.kakao.com/link/to/${cleanEnd},${eLat},${eLng}`;
@@ -2456,12 +2217,18 @@
       return "car";
     }
 
+    function getTransportIconSvg(course, size = 14) {
+      if (course.routeStyleType === "walk") return ICONS.walk(size);
+      if (course.routeStyleType === "car") return ICONS.car(size);
+      return ICONS.transit(size);
+    }
+
     // =========================================================================
-    // 3. OSRM API 라우팅 엔진 & 브라우저 메모리 캐시 (On-Demand + Fallback)
+    // 4. OSRM 라우팅 엔진 & 브라우저 메모리 캐시 (On-Demand + Fallback)
     // =========================================================================
     const OSRM_BASE_URL = "https://router.project-osrm.org/route/v1";
-    const routeCache = new Map();       // courseId -> resolved route bundle
-    const inFlightRequests = new Map(); // courseId -> Promise
+    const routeCache = new Map();
+    const inFlightRequests = new Map();
 
     async function fetchWithTimeout(url, timeoutMs = 6500) {
       const controller = new AbortController();
@@ -2475,19 +2242,14 @@
       }
     }
 
-    /**
-     * OSRM foot 프로필 데모 서버가 간혹 차량 속도로 duration을 반환하는 경우를 대비한 보행 시간 보정
-     */
     function normalizeLegDuration(distanceMeters, rawDurationSec, profile) {
       if (profile === "foot") {
         const impliedSpeedMps = distanceMeters / Math.max(rawDurationSec, 1);
-        // 일반 도보 관람 속도: 약 4.2km/h (1.17 m/s). 만약 2.1 m/s(7.5km/h) 초과 시 도보 속도로 환산
         if (impliedSpeedMps > 2.1 || rawDurationSec < 30) {
           return Math.max(60, Math.round(distanceMeters / 1.15));
         }
         return Math.max(60, Math.round(rawDurationSec));
       }
-      // 도심 신호대기 감안 최소 보정
       return Math.max(60, Math.round(rawDurationSec));
     }
 
@@ -2652,7 +2414,7 @@
     }
 
     // =========================================================================
-    // 4. 지도 초기화 (OpenStreetMap 기본 타일 + 모노톤 필터 / 컬러 / Esri 위성 전환)
+    // 5. 지도 초기화 (OpenStreetMap 모노톤 기본 + 컬러 + Esri 위성 전환)
     // =========================================================================
     const mapEl = document.getElementById("map");
     const map = L.map("map", {
@@ -2662,10 +2424,8 @@
       preferCanvas: false
     });
 
-    L.control.zoom({ position: "bottomright" }).addTo(map);
-
     const osmTileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Routing by OSRM',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | OSRM',
       maxNativeZoom: 19,
       maxZoom: 20
     });
@@ -2673,25 +2433,27 @@
     const esriSatelliteLayer = L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}",
       {
-        attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics | Routing by OSRM",
+        attribution: "Tiles &copy; Esri | OSRM",
         maxNativeZoom: 18,
         maxZoom: 20
       }
     );
 
-    // 기본 시작: OpenStreetMap 타일 + 모노톤 CSS 필터
     let currentMapStyle = "mono";
     osmTileLayer.addTo(map);
 
+    document.getElementById("btnZoomIn").addEventListener("click", () => map.zoomIn());
+    document.getElementById("btnZoomOut").addEventListener("click", () => map.zoomOut());
+
     // =========================================================================
-    // 5. 앱 상태 & 레이어 그룹
+    // 6. 앱 상태 & 레이어 그룹 & 공유/클립보드 유틸리티
     // =========================================================================
     const state = {
-      selectedCourseId: 1,  // 최초 로드 시 '코스 1' 기본 선택!
-      activePlaceKey: null, // e.g. "1-2"
+      selectedCourseId: 1,
+      activePlaceKey: null,
       transportFilter: "all",
       showBaseRoute: true,
-      drawerMode: "half",
+      sheetMode: "half", // "collapsed" | "half" | "expanded"
       isLoadingRoute: false
     };
 
@@ -2703,88 +2465,23 @@
     const baseRouteLayerGroup = L.layerGroup().addTo(map);
     const highlightLegLayerGroup = L.layerGroup().addTo(map);
 
-    let currentActiveMarkers = new Map(); // order (1..5) -> L.Marker
-
-    // =========================================================================
-    // 6. 기준점 마커 (육군 제50보병사단 신병교육대 - 항상 표시)
-    // =========================================================================
-    const basecampIcon = L.divIcon({
-      className: "custom-pin-wrapper",
-      html: `
-        <div class="basecamp-pin-container">
-          <div class="basecamp-pulse"></div>
-          <div class="basecamp-shield" title="${BASECAMP.name}">★</div>
-          <div class="basecamp-floating-label"><span>★</span>50사단 신병교육대</div>
-        </div>
-      `,
-      iconSize: [42, 42],
-      iconAnchor: [21, 21],
-      popupAnchor: [0, -20]
-    });
-
-    const basecampMarker = L.marker([BASECAMP.lat, BASECAMP.lng], {
-      icon: basecampIcon,
-      zIndexOffset: 10000
-    }).addTo(map);
-
-    basecampMarker.bindPopup(`
-      <div class="popup-card">
-        <div class="popup-badge-row">
-          <span class="popup-course-pill" style="background: #0f172a; color: #facc15;">★ 출발 기준점</span>
-          <span class="popup-step-pill">북구 학정동</span>
-        </div>
-        <div class="popup-title">${BASECAMP.name}</div>
-        <div class="popup-course-sub">${BASECAMP.region}</div>
-        <div class="popup-desc">${BASECAMP.desc}</div>
-        <div class="popup-footer">
-          <button class="popup-action-btn" style="background: #15803d;" onclick="window.selectCourseFromPopup(8)">코스 8 (최인접 자차)</button>
-          <button class="popup-action-btn" style="background: #65a30d;" onclick="window.selectCourseFromPopup(10)">코스 10 (3호선 출발)</button>
-        </div>
-      </div>
-    `, { maxWidth: 310 });
-
-    basecampMarker.on("click", () => {
-      const offsets = getMapViewportOffsets();
-      basecampMarker.getPopup().options.autoPanPaddingTopLeft = offsets.topLeft;
-      basecampMarker.getPopup().options.autoPanPaddingBottomRight = offsets.bottomRight;
-    });
-
-    // =========================================================================
-    // 7. 뷰포트 오프셋 보정 이동 (사이드바/바텀 시트 가림 방지) & 공유 URL 유틸리티
-    // =========================================================================
-    function isMobileViewport() {
-      return window.innerWidth <= 768;
-    }
-
-    function getMapViewportOffsets() {
-      const sidebarNode = document.getElementById("sidebar");
-      if (isMobileViewport()) {
-        const drawerH = sidebarNode ? sidebarNode.getBoundingClientRect().height : window.innerHeight * 0.46;
-        return {
-          topLeft: [24, 62],
-          bottomRight: [24, Math.min(drawerH + 24, window.innerHeight * 0.66)]
-        };
-      }
-      const sideW = sidebarNode ? sidebarNode.getBoundingClientRect().width : 424;
-      return {
-        topLeft: [sideW + 32, 56],
-        bottomRight: [48, 48]
-      };
-    }
+    const currentActiveMarkers = new Map();
 
     const canUseWebShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-    let toastTimer = null;
+    if (!canUseWebShare) {
+      document.getElementById("btnHeaderShare").style.display = "none";
+    }
 
-    function showShareToast(message = "링크가 복사되었습니다!") {
-      const toastEl = document.getElementById("shareToast");
-      const textEl = document.getElementById("shareToastText");
-      if (!toastEl || !textEl) return;
-      textEl.textContent = message;
+    let toastTimer = null;
+    function showToast(msg = "링크가 복사되었습니다!") {
+      const toastEl = document.getElementById("iosToast");
+      const textEl = document.getElementById("iosToastText");
+      textEl.textContent = msg;
       toastEl.classList.add("visible");
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toastEl.classList.remove("visible");
-      }, 2400);
+      }, 2300);
     }
 
     function getShareUrlForCourse(courseId) {
@@ -2806,11 +2503,8 @@
 
     function syncUrlQueryParam(courseId) {
       try {
-        const nextUrl = getShareUrlForCourse(courseId);
-        window.history.replaceState({ courseId }, "", nextUrl);
-      } catch (e) {
-        // 로컬 file:// 환경 등에서 history API 제한 시 무시
-      }
+        window.history.replaceState({ courseId }, "", getShareUrlForCourse(courseId));
+      } catch (e) {}
     }
 
     async function copyTextToClipboard(text) {
@@ -2818,9 +2512,7 @@
         try {
           await navigator.clipboard.writeText(text);
           return true;
-        } catch (e) {
-          // 인앱 브라우저 권한 제한 시 아래 execCommand로 폴백
-        }
+        } catch (e) {}
       }
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -2835,9 +2527,7 @@
       let ok = false;
       try {
         ok = document.execCommand("copy");
-      } catch (e) {
-        ok = false;
-      }
+      } catch (e) {}
       document.body.removeChild(ta);
       return ok;
     }
@@ -2846,8 +2536,7 @@
       const targetId = courseId === undefined ? state.selectedCourseId : courseId;
       const shareUrl = getShareUrlForCourse(targetId);
       await copyTextToClipboard(shareUrl);
-      const label = targetId === null ? "링크가 복사되었습니다! (전체 코스)" : `링크가 복사되었습니다! (코스 ${targetId})`;
-      showShareToast(label);
+      showToast(targetId === null ? "링크가 복사되었습니다! (전체 코스)" : `링크가 복사되었습니다! (코스 ${targetId})`);
     }
 
     async function shareCourseNative(courseId) {
@@ -2863,17 +2552,80 @@
 
       if (canUseWebShare) {
         try {
-          await navigator.share({
-            title: shareTitle,
-            text: shareText,
-            url: shareUrl
-          });
+          await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
           return;
         } catch (err) {
           if (err && err.name === "AbortError") return;
         }
       }
       await copyCourseLink(targetId);
+    }
+
+    // =========================================================================
+    // 7. 기준점 마커 (육군 제50보병사단 신병교육대 - 상시 표시)
+    // =========================================================================
+    const basecampIcon = L.divIcon({
+      className: "custom-pin-wrapper",
+      html: `
+        <div class="basecamp-pin-container">
+          <div class="basecamp-pulse"></div>
+          <div class="basecamp-badge" title="${BASECAMP.name}">${ICONS.starFilled(15)}</div>
+          <div class="basecamp-floating-label">50사단 신병교육대</div>
+        </div>
+      `,
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
+      popupAnchor: [0, -18]
+    });
+
+    const basecampMarker = L.marker([BASECAMP.lat, BASECAMP.lng], {
+      icon: basecampIcon,
+      zIndexOffset: 10000
+    }).addTo(map);
+
+    basecampMarker.bindPopup(`
+      <div class="popup-card">
+        <div class="popup-eyebrow" style="color: #1d1d1f;">
+          ${ICONS.starFilled(13)}
+          <span>출발 기준점 · 북구 학정동</span>
+        </div>
+        <div class="popup-title">${BASECAMP.name}</div>
+        <div class="popup-sub">${BASECAMP.region}</div>
+        <div class="popup-desc">${BASECAMP.desc}</div>
+        <div class="popup-footer">
+          <button class="popup-primary-btn" style="background: #16a34a;" onclick="window.selectCourseFromPopup(8)">코스 8 (최인접)</button>
+          <button class="popup-primary-btn" onclick="window.selectCourseFromPopup(10)">코스 10 (3호선)</button>
+        </div>
+      </div>
+    `, { maxWidth: 300 });
+
+    basecampMarker.on("click", () => {
+      const offsets = getMapViewportOffsets();
+      basecampMarker.getPopup().options.autoPanPaddingTopLeft = offsets.topLeft;
+      basecampMarker.getPopup().options.autoPanPaddingBottomRight = offsets.bottomRight;
+    });
+
+    // =========================================================================
+    // 8. 반응형 뷰포트 패딩 보정 (사이드바/바텀 시트 가림 방지)
+    // =========================================================================
+    function isMobileViewport() {
+      return window.innerWidth <= 768;
+    }
+
+    function getMapViewportOffsets() {
+      const panelNode = document.getElementById("sheetPanel");
+      if (isMobileViewport()) {
+        const sheetH = panelNode ? panelNode.getBoundingClientRect().height : window.innerHeight * 0.5;
+        return {
+          topLeft: [24, 62],
+          bottomRight: [24, Math.min(sheetH + 24, window.innerHeight * 0.66)]
+        };
+      }
+      const panelW = panelNode ? panelNode.getBoundingClientRect().width : 396;
+      return {
+        topLeft: [panelW + 44, 60],
+        bottomRight: [56, 56]
+      };
     }
 
     function fitBoundsSmart(bounds, maxZoom = 16) {
@@ -2883,7 +2635,7 @@
         paddingBottomRight: offsets.bottomRight,
         maxZoom,
         animate: true,
-        duration: 0.6
+        duration: 0.55
       });
     }
 
@@ -2891,14 +2643,14 @@
       const offsets = getMapViewportOffsets();
       const targetPoint = map.project([lat, lng], targetZoom);
       const shiftX = (offsets.topLeft[0] - offsets.bottomRight[0]) / 2;
-      const shiftY = (offsets.topLeft[1] - offsets.bottomRight[1]) / 2 + 45;
+      const shiftY = (offsets.topLeft[1] - offsets.bottomRight[1]) / 2 + 42;
       const adjustedCenter = map.unproject(
         L.point(targetPoint.x - shiftX, targetPoint.y - shiftY),
         targetZoom
       );
       map.flyTo(adjustedCenter, targetZoom, {
         animate: true,
-        duration: 0.55
+        duration: 0.5
       });
     }
 
@@ -2917,31 +2669,29 @@
 
       map.once("moveend", openOnce);
       flyToPointSmart(lat, lng, targetZoom);
-      setTimeout(openOnce, 650);
+      setTimeout(openOnce, 600);
     }
 
     // =========================================================================
-    // 8. 마커 아이콘, 팝업, 선택 코스 경로(화살표 + 구간 툴팁) & 전체 보기 렌더링
+    // 9. 지도 경로, 방향 화살표, 구간 툴팁 및 마커 렌더링
     // =========================================================================
     function createCoursePinIcon(course, order, variant) {
-      // variant: "selected" | "active" | "overview-mini"
       if (variant === "overview-mini") {
         return L.divIcon({
           className: "custom-pin-wrapper",
-          html: `<div class="course-pin is-overview-mini" style="--pin-color: ${course.color};" title="${course.shortTitle} - ${order}번">${order}</div>`,
+          html: `<div class="course-pin is-overview-mini" style="--pin-color: ${course.color};">${order}</div>`,
           iconSize: [18, 18],
           iconAnchor: [9, 9],
           popupAnchor: [0, -10]
         });
       }
-
       const activeClass = variant === "active" ? "is-active-place" : "";
       return L.divIcon({
         className: "custom-pin-wrapper",
         html: `<div class="course-pin ${activeClass}" style="--pin-color: ${course.color};">${order}</div>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
-        popupAnchor: [0, -18]
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+        popupAnchor: [0, -16]
       });
     }
 
@@ -2951,33 +2701,32 @@
       const prevPlace = course.places.find((p) => p.order === place.order - 1);
       const navMode = getNavModeForCourse(course);
 
-      // 길찾기 기준 출발지: 이전 장소가 있으면 이전 장소, 1번 장소면 50사단 신병교육대
       const origin = prevPlace || BASECAMP;
       const originMode = prevPlace ? navMode : "car";
       const naverUrl = buildNaverRouteUrl(origin.lat, origin.lng, origin.name, place.lat, place.lng, place.name, originMode);
       const kakaoUrl = buildKakaoRouteUrl(place.lat, place.lng, place.name);
 
-      const rightActionBtn = isSelectedCourse
+      const primaryBtnHtml = isSelectedCourse
         ? (nextPlace
-            ? `<button class="popup-action-btn" style="background: ${course.color};" onclick="window.focusPlace(${course.id}, ${nextPlace.order})">${nextPlace.order}번 장소로 →</button>`
-            : `<button class="popup-action-btn" style="background: #334155;" onclick="window.fitSelectedCourse(${course.id})">코스 전체 보기</button>`)
-        : `<button class="popup-action-btn" style="background: ${course.color};" onclick="window.selectCourseFromPopup(${course.id}, ${place.order})">이 코스 경로 보기</button>`;
+            ? `<button class="popup-primary-btn" style="background: ${course.color};" onclick="window.focusPlace(${course.id}, ${nextPlace.order})">다음 장소</button>`
+            : `<button class="popup-primary-btn" onclick="window.fitSelectedCourse(${course.id})">코스 전체</button>`)
+        : `<button class="popup-primary-btn" style="background: ${course.color};" onclick="window.selectCourseFromPopup(${course.id}, ${place.order})">코스 열기</button>`;
 
       return `
         <div class="popup-card">
-          <div class="popup-badge-row">
-            <span class="popup-course-pill" style="background: ${course.color};">코스 ${course.id}</span>
-            <span class="popup-step-pill">${place.order} / 5번째 장소</span>
+          <div class="popup-eyebrow" style="color: ${course.color};">
+            <span>코스 ${course.id}</span>
+            <span style="color: #86868b; font-weight: 500;">· ${place.order}/5번째 장소</span>
           </div>
           <div class="popup-title">${place.order}. ${place.name}</div>
-          <div class="popup-course-sub">${course.shortTitle} (${course.region} · ${course.transport})</div>
+          <div class="popup-sub">${course.shortTitle} · ${course.region}</div>
           <div class="popup-desc">${place.desc}</div>
           <div class="popup-footer">
-            <div class="nav-links-group">
-              <a class="btn-ext-nav naver" href="${naverUrl}" target="_blank" rel="noopener noreferrer" title="${origin.name} → ${place.name} 네이버 길찾기">N 네이버</a>
-              <a class="btn-ext-nav kakao" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer" title="${place.name} 카카오맵 길찾기">K 카카오</a>
+            <div class="tl-leg-nav-links">
+              <a class="ext-route-link" href="${naverUrl}" target="_blank" rel="noopener noreferrer">네이버 ${ICONS.arrowUpRight(11)}</a>
+              <a class="ext-route-link" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">카카오 ${ICONS.arrowUpRight(11)}</a>
             </div>
-            ${rightActionBtn}
+            ${primaryBtnHtml}
           </div>
         </div>
       `;
@@ -2985,39 +2734,12 @@
 
     function getRouteLineStyle(course) {
       if (course.routeStyleType === "walk") {
-        // 도보 코스 (코스 1, 2, 4): 점선
-        return {
-          casingWeight: 8.5,
-          weight: 4.8,
-          dashArray: "7, 10",
-          opacity: 0.96,
-          arrowRepeat: 64
-        };
+        return { casingWeight: 8, weight: 4.5, dashArray: "7, 9", opacity: 0.96, arrowRepeat: 64 };
       }
       if (course.routeStyleType === "car") {
-        // 자차 드라이브 코스 (코스 7, 8, 9): 굵은 실선
-        return {
-          casingWeight: 11,
-          weight: 6.8,
-          dashArray: null,
-          opacity: 0.94,
-          arrowRepeat: 82
-        };
+        return { casingWeight: 10.5, weight: 6.4, dashArray: null, opacity: 0.94, arrowRepeat: 82 };
       }
-      // 대중교통·택시 코스 (코스 3, 5, 6, 10): 도로 실선
-      return {
-        casingWeight: 9.2,
-        weight: 5.2,
-        dashArray: null,
-        opacity: 0.92,
-        arrowRepeat: 74
-      };
-    }
-
-    function getTransportLabelForBadge(course) {
-      if (course.routeStyleType === "walk") return "🚶 도보";
-      if (course.routeStyleType === "car") return "🚗 자차";
-      return "🚇 대중교통·택시";
+      return { casingWeight: 9, weight: 5, dashArray: null, opacity: 0.92, arrowRepeat: 74 };
     }
 
     function renderBaseDepartureRoute(course, bundle) {
@@ -3025,36 +2747,25 @@
       if (!state.selectedCourseId || !state.showBaseRoute || !bundle || !bundle.baseRoute) return;
 
       const br = bundle.baseRoute;
-      const casing = L.polyline(br.coords, {
-        color: "#ffffff",
-        weight: 5,
-        opacity: 0.75,
-        interactive: false
-      });
-      const dashed = L.polyline(br.coords, {
-        color: "#1e293b",
-        weight: 2.5,
-        opacity: 0.62,
-        dashArray: "5, 8",
-        interactive: false
-      });
+      baseRouteLayerGroup.addLayer(
+        L.polyline(br.coords, { color: "#ffffff", weight: 5, opacity: 0.75, interactive: false })
+      );
+      baseRouteLayerGroup.addLayer(
+        L.polyline(br.coords, { color: "#1d1d1f", weight: 2.2, opacity: 0.55, dashArray: "5, 8", interactive: false })
+      );
 
-      baseRouteLayerGroup.addLayer(casing);
-      baseRouteLayerGroup.addLayer(dashed);
-
-      // 경로 중앙 지점에 50사단 출발 실도로 거리·시간 배지 표시
-      const midIdx = Math.floor(br.coords.length / 2);
-      const midPt = br.coords[midIdx] || br.coords[0];
-      const badgeMarker = L.marker(midPt, {
-        interactive: false,
-        zIndexOffset: 1200,
-        icon: L.divIcon({
-          className: "custom-pin-wrapper",
-          html: `<div class="ref-distance-badge">★ 50사단 출발 · ${formatDistance(br.distance)} (${formatMinutes(br.duration)})</div>`,
-          iconSize: [0, 0]
+      const midPt = br.coords[Math.floor(br.coords.length / 2)] || br.coords[0];
+      baseRouteLayerGroup.addLayer(
+        L.marker(midPt, {
+          interactive: false,
+          zIndexOffset: 1200,
+          icon: L.divIcon({
+            className: "custom-pin-wrapper",
+            html: `<div class="ref-distance-badge">50사단 출발 · ${formatDistance(br.distance)} (${formatMinutes(br.duration)})</div>`,
+            iconSize: [0, 0]
+          })
         })
-      });
-      baseRouteLayerGroup.addLayer(badgeMarker);
+      );
     }
 
     function renderSelectedCourseOnMap(course, bundle) {
@@ -3064,7 +2775,6 @@
       highlightLegLayerGroup.clearLayers();
       currentActiveMarkers.clear();
 
-      // 1) 5개 번호 마커 먼저 배치
       course.places.forEach((place) => {
         const key = `${course.id}-${place.order}`;
         const variant = state.activePlaceKey === key ? "active" : "selected";
@@ -3073,28 +2783,26 @@
           zIndexOffset: state.activePlaceKey === key ? 6000 : 3000 + (6 - place.order) * 20
         });
 
-        marker.bindPopup(() => buildPlacePopupHtml(course, place), { maxWidth: 310 });
+        marker.bindPopup(() => buildPlacePopupHtml(course, place), { maxWidth: 300 });
         marker.on("click", () => {
           const offsets = getMapViewportOffsets();
           marker.getPopup().options.autoPanPaddingTopLeft = offsets.topLeft;
           marker.getPopup().options.autoPanPaddingBottomRight = offsets.bottomRight;
           state.activePlaceKey = `${course.id}-${place.order}`;
           refreshActiveMarkerIcons(course);
-          syncActivePlaceInSidebar();
+          syncActivePlaceInTimeline();
         });
 
         activeMarkersLayerGroup.addLayer(marker);
         currentActiveMarkers.set(place.order, marker);
       });
 
-      // 아직 OSRM 응답 대기 중이면 임시 가이드 선만 가볍게 표시
       if (!bundle) {
-        const tempCoords = course.places.map((p) => [p.lat, p.lng]);
         activeRouteLayerGroup.addLayer(
-          L.polyline(tempCoords, {
+          L.polyline(course.places.map((p) => [p.lat, p.lng]), {
             color: course.color,
             weight: 3,
-            opacity: 0.35,
+            opacity: 0.3,
             dashArray: "4, 8",
             interactive: false
           })
@@ -3104,19 +2812,17 @@
 
       const styleCfg = getRouteLineStyle(course);
 
-      // 2) 전체 경로 흰색 외곽 케이싱 (배경과 분리되어 시인성 극대화)
       activeRouteLayerGroup.addLayer(
         L.polyline(bundle.fullCoords, {
           color: "#ffffff",
           weight: styleCfg.casingWeight,
-          opacity: 0.94,
+          opacity: 0.92,
           lineCap: "round",
           lineJoin: "round",
           interactive: false
         })
       );
 
-      // 3) 구간별(1→2, 2→3, 3→4, 4→5) 실제 경로 선 + 구간별 툴팁(Tooltip) 바인딩
       bundle.legs.forEach((leg, idx) => {
         const fromP = course.places[leg.fromIndex];
         const toP = course.places[leg.toIndex];
@@ -3133,59 +2839,49 @@
 
         const modeLabel = course.routeStyleType === "transit"
           ? `도로 ${formatDistance(leg.distance)} · 차량 ${formatMinutes(leg.duration)}`
-          : `${getTransportLabelForBadge(course)} · ${formatDistance(leg.distance)} · ${formatMinutes(leg.duration)}`;
+          : `${course.transport} · ${formatDistance(leg.distance)} · ${formatMinutes(leg.duration)}`;
 
         segLine.bindTooltip(
           `
-            <div class="seg-tt-title">구간 ${fromP.order} → ${toP.order} : ${fromP.name} → ${toP.name}</div>
+            <div class="seg-tt-title">${fromP.order} → ${toP.order}  ${fromP.name} → ${toP.name}</div>
             <div class="seg-tt-meta">${modeLabel}</div>
             ${tipText ? `<div class="seg-tt-tip">${tipText}</div>` : ""}
           `,
-          {
-            sticky: true,
-            direction: "top",
-            offset: [0, -10],
-            className: "segment-tooltip"
-          }
+          { sticky: true, direction: "top", offset: [0, -10], className: "segment-tooltip" }
         );
 
-        segLine.on("mouseover", () => {
-          segLine.setStyle({ weight: styleCfg.weight + 2.2, opacity: 1 });
-        });
-        segLine.on("mouseout", () => {
-          segLine.setStyle({ weight: styleCfg.weight, opacity: styleCfg.opacity });
-        });
+        segLine.on("mouseover", () => segLine.setStyle({ weight: styleCfg.weight + 2, opacity: 1 }));
+        segLine.on("mouseout", () => segLine.setStyle({ weight: styleCfg.weight, opacity: styleCfg.opacity }));
 
         activeRouteLayerGroup.addLayer(segLine);
       });
 
-      // 4) 진행 방향(1→2→3→4→5) 화살표 데코레이터 (Leaflet.PolylineDecorator)
       if (typeof L.polylineDecorator === "function") {
-        const arrowDecorator = L.polylineDecorator(bundle.fullCoords, {
-          patterns: [
-            {
-              offset: 34,
-              repeat: styleCfg.arrowRepeat,
-              symbol: L.Symbol.arrowHead({
-                pixelSize: 11,
-                polygon: true,
-                pathOptions: {
-                  stroke: true,
-                  weight: 2,
-                  color: "#ffffff",
-                  fillColor: course.color,
-                  fillOpacity: 1,
-                  opacity: 1,
-                  interactive: false
-                }
-              })
-            }
-          ]
-        });
-        activeRouteLayerGroup.addLayer(arrowDecorator);
+        activeRouteLayerGroup.addLayer(
+          L.polylineDecorator(bundle.fullCoords, {
+            patterns: [
+              {
+                offset: 34,
+                repeat: styleCfg.arrowRepeat,
+                symbol: L.Symbol.arrowHead({
+                  pixelSize: 10.5,
+                  polygon: true,
+                  pathOptions: {
+                    stroke: true,
+                    weight: 2,
+                    color: "#ffffff",
+                    fillColor: course.color,
+                    fillOpacity: 1,
+                    opacity: 1,
+                    interactive: false
+                  }
+                })
+              }
+            ]
+          })
+        );
       }
 
-      // 5) 50사단 신병교육대 출발 도로 경로 표시
       renderBaseDepartureRoute(course, bundle);
     }
 
@@ -3199,11 +2895,6 @@
       });
     }
 
-    /**
-     * '전체 코스 보기' 모드:
-     * API 대량 호출을 피하기 위해 이미 캐싱된 코스는 캐싱된 경로를, 미캐싱 코스는 경량 선을 사용하며
-     * 모든 마커를 작고(18px) 반투명(0.64)하게 표시해 중구 도심 겹침을 완벽히 해소합니다.
-     */
     function renderAllCoursesOverview() {
       activeRouteLayerGroup.clearLayers();
       activeMarkersLayerGroup.clearLayers();
@@ -3218,14 +2909,13 @@
 
         const line = L.polyline(coords, {
           color: course.color,
-          weight: 2.4,
+          weight: 2.3,
           opacity: 0.45,
           dashArray: course.routeStyleType === "walk" ? "4, 6" : null,
           lineCap: "round",
           lineJoin: "round"
         });
-
-        line.bindTooltip(`${course.title} (${course.transport}) — 클릭 시 실제 경로 보기`, {
+        line.bindTooltip(`${course.title} (${course.transport})`, {
           sticky: true,
           direction: "top",
           className: "segment-tooltip"
@@ -3238,7 +2928,7 @@
             icon: createCoursePinIcon(course, place.order, "overview-mini"),
             zIndexOffset: 200 + (6 - place.order)
           });
-          miniMarker.bindPopup(() => buildPlacePopupHtml(course, place), { maxWidth: 310 });
+          miniMarker.bindPopup(() => buildPlacePopupHtml(course, place), { maxWidth: 300 });
           miniMarker.on("click", () => {
             const offsets = getMapViewportOffsets();
             miniMarker.getPopup().options.autoPanPaddingTopLeft = offsets.topLeft;
@@ -3252,80 +2942,98 @@
     function highlightSegmentTemporarily(legCoords, color) {
       highlightLegLayerGroup.clearLayers();
       if (!legCoords || legCoords.length < 2) return;
-      const glow = L.polyline(legCoords, {
-        color: "#ffffff",
-        weight: 13,
-        opacity: 0.9,
-        lineCap: "round",
-        interactive: false
-      });
-      const fg = L.polyline(legCoords, {
-        color,
-        weight: 7.5,
-        opacity: 1,
-        lineCap: "round",
-        interactive: false
-      });
-      highlightLegLayerGroup.addLayer(glow);
-      highlightLegLayerGroup.addLayer(fg);
+      highlightLegLayerGroup.addLayer(
+        L.polyline(legCoords, { color: "#ffffff", weight: 12, opacity: 0.9, lineCap: "round", interactive: false })
+      );
+      highlightLegLayerGroup.addLayer(
+        L.polyline(legCoords, { color, weight: 7, opacity: 1, lineCap: "round", interactive: false })
+      );
     }
 
     // =========================================================================
-    // 9. 사이드바 & 세로 타임라인(구간 이동정보 + 대중교통 팁 + 네이버/카카오 버튼) 렌더링
+    // 10. 상단 코스 선택 필('전체', '1'~'10') 및 시트 본문(단일 코스 집중 타임라인 / 전체 목록) 렌더링
     // =========================================================================
-    function renderQuickNumberBar() {
-      const bar = document.getElementById("quickCourseBar");
-      bar.innerHTML = COURSES.map((c) => {
-        const active = state.selectedCourseId === c.id ? "active" : "";
-        return `<button type="button" class="quick-num-btn ${active}" data-cid="${c.id}" style="--q-color: ${c.color};" title="${c.title}">${c.id}</button>`;
-      }).join("");
+    function renderCoursePillStrip() {
+      const strip = document.getElementById("coursePillStrip");
+      const allActive = state.selectedCourseId === null ? "active" : "";
 
-      bar.querySelectorAll(".quick-num-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectCourse(Number(btn.dataset.cid));
+      let html = `<button type="button" class="course-pill ${allActive}" data-pill="all" style="--pill-accent: #1d1d1f;">전체</button>`;
+      COURSES.forEach((c) => {
+        const isActive = state.selectedCourseId === c.id ? "active" : "";
+        html += `
+          <button type="button" class="course-pill ${isActive}" data-pill="${c.id}" style="--pill-accent: ${c.color};" title="${c.title}">
+            <span class="pill-dot"></span>
+            <span>${c.id}</span>
+          </button>
+        `;
+      });
+
+      strip.innerHTML = html;
+
+      strip.querySelectorAll(".course-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const val = pill.dataset.pill;
+          if (val === "all") {
+            showAllCourses(true);
+          } else {
+            selectCourse(Number(val), { fit: true });
+          }
         });
       });
+
+      requestAnimationFrame(() => {
+        const activeEl = strip.querySelector(".course-pill.active");
+        if (activeEl) {
+          activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      });
     }
 
-    function getRouteStyleLabel(course) {
-      if (course.routeStyleType === "walk") return "보행 점선";
-      if (course.routeStyleType === "car") return "자차 굵은실선";
-      return "도로+대중교통";
+    function renderSheetHeaderTitle() {
+      const titleEl = document.getElementById("sheetMainTitle");
+      if (state.selectedCourseId === null) {
+        titleEl.textContent = "대구 여행 10개 코스";
+      } else {
+        const c = COURSES.find((item) => item.id === state.selectedCourseId);
+        titleEl.textContent = `코스 ${c.id} · ${c.shortTitle}`;
+      }
     }
 
-    function buildCourseTimelineHtml(course, bundle) {
+    function renderSelectedCourseDetailView(container, course, bundle) {
+      container.style.setProperty("--course-accent", course.color);
+
       const p0 = course.places[0];
       const baseNaverUrl = buildNaverRouteUrl(BASECAMP.lat, BASECAMP.lng, BASECAMP.shortName, p0.lat, p0.lng, p0.name, "car");
       const baseKakaoUrl = buildKakaoRouteUrl(p0.lat, p0.lng, p0.name);
-
-      const baseStatsHtml = bundle && bundle.baseRoute
-        ? `🚕 자차·택시 실도로 <span class="highlight">${formatDistance(bundle.baseRoute.distance)}</span> · 예상 <span class="highlight">${formatMinutes(bundle.baseRoute.duration)}</span>${bundle.baseRoute.isFallback ? " (추정)" : ""}`
-        : `<span class="loading-inline"><span class="spinner"></span>50사단 출발 도로 거리 계산 중...</span>`;
-
-      const totalRouteHtml = bundle
-        ? `<span>총 5곳 코스 이동: <strong>${formatDistance(bundle.totalDistance)} · ${formatMinutes(bundle.totalDuration)}</strong></span>
-           <span class="route-status-tag">${bundle.isFallback ? "직선 대체 경로" : `OSRM ${course.osrmProfile === "foot" ? "보행로" : "실도로"} 반영`}</span>`
-        : `<span class="loading-inline"><span class="spinner"></span>실제 도로·보행 경로 불러오는 중...</span>`;
-
       const navMode = getNavModeForCourse(course);
-      const timelineItemsHtml = [];
 
+      const totalStatChip = bundle
+        ? `<span class="metric-chip primary-stat">${ICONS.route(13)}<span>총 ${formatDistance(bundle.totalDistance)} · ${formatMinutes(bundle.totalDuration)}</span></span>`
+        : `<span class="ios-loading"><span class="ios-spinner"></span><span>실제 경로 계산 중</span></span>`;
+
+      const baseStatLine = bundle && bundle.baseRoute
+        ? `자차·택시 실도로 ${formatDistance(bundle.baseRoute.distance)} · ${formatMinutes(bundle.baseRoute.duration)}${bundle.baseRoute.isFallback ? " (추정)" : ""}`
+        : "50사단 출발 도로 거리 계산 중...";
+
+      // 1 -> 2 -> 3 -> 4 -> 5 세로 타임라인 조립
+      const timelineRows = [];
       course.places.forEach((place, idx) => {
         const isActive = state.activePlaceKey === `${course.id}-${place.order}`;
-        timelineItemsHtml.push(`
-          <div class="timeline-place-node ${isActive ? "active" : ""}" data-order="${place.order}">
-            <span class="place-step-num">${place.order}</span>
-            <div class="place-info">
-              <div class="place-name-row">
-                <span class="place-name">${place.name}</span>
-                <span class="place-focus-hint">위치 이동 →</span>
+        timelineRows.push(`
+          <div class="tl-stop-row ${isActive ? "active" : ""}" data-order="${place.order}">
+            <div class="tl-rail-col">
+              <div class="tl-num-badge">${place.order}</div>
+            </div>
+            <div class="tl-stop-content">
+              <div class="tl-stop-title-row">
+                <span class="tl-stop-name">${place.name}</span>
+                <span class="tl-stop-chevron">${ICONS.chevronRight(14)}</span>
               </div>
-              <p class="place-desc">${place.desc}</p>
+              <p class="tl-stop-desc">${place.desc}</p>
             </div>
           </div>
         `);
 
-        // 다음 장소가 있으면 A -> B 구간 이동 카드 삽입
         if (idx < course.places.length - 1) {
           const nextPlace = course.places[idx + 1];
           const leg = bundle && bundle.legs ? bundle.legs[idx] : null;
@@ -3338,225 +3046,149 @@
           );
           const legKakaoUrl = buildKakaoRouteUrl(nextPlace.lat, nextPlace.lng, nextPlace.name);
 
-          let metricHtml = `<span class="loading-inline"><span class="spinner"></span>구간 계산 중...</span>`;
+          let legInfoHtml = `<span class="ios-loading"><span class="ios-spinner"></span><span>거리 계산 중</span></span>`;
           if (leg) {
-            if (course.routeStyleType === "walk") {
-              metricHtml = `
-                <span class="leg-metric-badge">
-                  <span>🚶 도보</span>
-                  <span class="leg-metric-pill">${formatDistance(leg.distance)} · ${formatMinutes(leg.duration)}</span>
-                </span>
-              `;
-            } else if (course.routeStyleType === "car") {
-              metricHtml = `
-                <span class="leg-metric-badge">
-                  <span>🚗 자차</span>
-                  <span class="leg-metric-pill">${formatDistance(leg.distance)} · ${formatMinutes(leg.duration)}</span>
-                </span>
-              `;
-            } else {
-              metricHtml = `
-                <span class="leg-metric-badge">
-                  <span>🚇 대중교통·택시</span>
-                  <span class="leg-metric-pill">도로 ${formatDistance(leg.distance)} · 차량 ${formatMinutes(leg.duration)}</span>
-                </span>
-              `;
-            }
+            const metricText = course.routeStyleType === "transit"
+              ? `도로 ${formatDistance(leg.distance)} · 차량 ${formatMinutes(leg.duration)}`
+              : `${course.transport} · ${formatDistance(leg.distance)} · ${formatMinutes(leg.duration)}`;
+
+            legInfoHtml = `
+              <div class="tl-leg-info">
+                <span class="leg-icon-wrap">${getTransportIconSvg(course, 15)}</span>
+                <span>${metricText}</span>
+              </div>
+            `;
           }
 
-          timelineItemsHtml.push(`
-            <div class="timeline-leg-card" data-leg-idx="${idx}" title="클릭하면 ${place.order}→${nextPlace.order} 구간을 지도에 확대합니다">
-              <span class="timeline-leg-arrow">↓</span>
-              <div class="leg-top-row">
-                ${metricHtml}
-                <div class="nav-links-group">
-                  <a class="btn-ext-nav naver" href="${legNaverUrl}" target="_blank" rel="noopener noreferrer" title="${place.name} → ${nextPlace.name} 네이버 지도 길찾기">N 네이버</a>
-                  <a class="btn-ext-nav kakao" href="${legKakaoUrl}" target="_blank" rel="noopener noreferrer" title="${nextPlace.name} 카카오맵 길찾기">K 카카오</a>
-                </div>
+          timelineRows.push(`
+            <div class="tl-leg-row">
+              <div class="tl-leg-line-col">
+                <div class="tl-leg-spine ${course.routeStyleType === "walk" ? "dashed" : ""}"></div>
               </div>
-              ${legTip ? `<div class="leg-transit-tip"><span>💡</span><span>${legTip}</span></div>` : ""}
+              <div class="tl-leg-box" data-leg-idx="${idx}" title="클릭하면 ${place.order}→${nextPlace.order} 구간을 확대합니다">
+                <div class="tl-leg-main">
+                  ${legInfoHtml}
+                  <div class="tl-leg-nav-links">
+                    <a class="ext-route-link" href="${legNaverUrl}" target="_blank" rel="noopener noreferrer" title="네이버 지도 길찾기">네이버 ${ICONS.arrowUpRight(11)}</a>
+                    <a class="ext-route-link" href="${legKakaoUrl}" target="_blank" rel="noopener noreferrer" title="카카오맵 길찾기">카카오 ${ICONS.arrowUpRight(11)}</a>
+                  </div>
+                </div>
+                ${legTip ? `<div class="tl-leg-tip"><span class="tip-icon">${ICONS.info(13)}</span><span>${legTip}</span></div>` : ""}
+              </div>
             </div>
           `);
         }
       });
 
-      return `
-        <div class="course-share-action-bar">
-          <button type="button" class="btn-course-copy-full" data-action="copy-course-link">
-            🔗 이 코스 링크 복사
-          </button>
-          <button type="button" class="btn-course-native-share ${canUseWebShare ? "supported" : ""}" data-action="native-share-course">
-            📤 공유하기
-          </button>
-        </div>
-
-        <div class="basecamp-depart-card">
-          <div class="depart-header">
-            <span class="depart-title"><span class="star">★</span>50사단 신병교육대 → 1. ${p0.name}</span>
+      container.innerHTML = `
+        <!-- 1. 선택된 코스 요약 헤더 카드 -->
+        <section class="course-summary-card">
+          <div class="summary-eyebrow-row">
+            <span class="summary-course-tag">
+              <span class="tag-dot"></span>
+              <span>COURSE ${course.id} · ${course.routeStyleType === "walk" ? "보행 점선 경로" : course.routeStyleType === "car" ? "자차 드라이브 실선" : "도로 및 대중교통"}</span>
+            </span>
+            <button type="button" class="summary-copy-btn" data-action="copy-course">
+              ${ICONS.link(13)}
+              <span>이 코스 링크 복사</span>
+            </button>
           </div>
-          <div class="depart-stats">${baseStatsHtml}</div>
-          <div class="depart-tip">${course.departTip}</div>
-          <div class="depart-btn-row">
-            <div style="display: inline-flex; gap: 5px;">
-              <button type="button" class="btn-depart-map" data-action="fit-with-base">출발경로 지도보기</button>
-              <button type="button" class="btn-fit-course-only" data-action="fit-course">코스만 확대</button>
-            </div>
-            <div class="nav-links-group">
-              <a class="btn-ext-nav naver" href="${baseNaverUrl}" target="_blank" rel="noopener noreferrer" title="50사단 신병교육대 → ${p0.name} 네이버 자동차 길찾기">N 네이버</a>
-              <a class="btn-ext-nav kakao" href="${baseKakaoUrl}" target="_blank" rel="noopener noreferrer" title="${p0.name} 카카오맵 길찾기">K 카카오</a>
+          <h2 class="summary-title">${course.shortTitle}</h2>
+          <div class="summary-metrics-bar">
+            <span class="metric-chip">${ICONS.pin(13)}<span>${course.region}</span></span>
+            <span class="metric-chip">${getTransportIconSvg(course, 14)}<span>${course.transport}</span></span>
+            ${totalStatChip}
+          </div>
+          <div class="summary-util-row">
+            <button type="button" class="btn-ios-subtle" data-action="fit-course">
+              ${ICONS.route(14)}
+              <span>코스 동선 맞춤</span>
+            </button>
+            <button type="button" class="btn-ios-subtle" data-action="show-all">
+              ${ICONS.chevronLeft(14)}
+              <span>전체 코스 목록</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. 50사단 신병교육대 출발 인라인 안내 카드 (#F5F5F7) -->
+        <section class="basecamp-inline-card">
+          <div class="basecamp-inline-top">
+            <div class="basecamp-inline-label">
+              <span class="basecamp-inline-icon">${ICONS.starFilled(12)}</span>
+              <span>50사단 신병교육대 → 1. ${p0.name}</span>
             </div>
           </div>
-        </div>
+          <div class="basecamp-inline-stats">${baseStatLine}</div>
+          <div class="basecamp-inline-tip">${course.departTip}</div>
+          <div class="basecamp-inline-actions">
+            <button type="button" class="text-link-btn" data-action="fit-with-base">
+              <span>출발 경로 지도 보기</span>
+              ${ICONS.chevronRight(13)}
+            </button>
+            <div class="tl-leg-nav-links">
+              <a class="ext-route-link" href="${baseNaverUrl}" target="_blank" rel="noopener noreferrer">네이버 ${ICONS.arrowUpRight(11)}</a>
+              <a class="ext-route-link" href="${baseKakaoUrl}" target="_blank" rel="noopener noreferrer">카카오 ${ICONS.arrowUpRight(11)}</a>
+            </div>
+          </div>
+        </section>
 
-        <div class="route-total-bar">
-          ${totalRouteHtml}
-        </div>
-
-        <div class="timeline-wrapper ${course.routeStyleType === "walk" ? "is-walking" : ""}">
-          ${timelineItemsHtml.join("")}
-        </div>
+        <!-- 3. 5개 명소 Apple Maps 스타일 세로 타임라인 -->
+        <section class="ios-timeline-card">
+          <div class="timeline-section-label">
+            <span>경유지 및 이동 안내 (1 → 5)</span>
+            <span>장소 탭 시 지도 이동</span>
+          </div>
+          <div class="ios-timeline-list">
+            ${timelineRows.join("")}
+          </div>
+        </section>
       `;
-    }
 
-    function renderSidebarCourses() {
-      renderQuickNumberBar();
-      const container = document.getElementById("courseList");
-      container.innerHTML = "";
-
-      const visibleCourses = COURSES.filter((c) => {
-        if (state.transportFilter === "all") return true;
-        return c.transportCategory === state.transportFilter;
+      // 이벤트 연결
+      container.querySelector('[data-action="copy-course"]').addEventListener("click", () => {
+        copyCourseLink(course.id);
       });
 
-      visibleCourses.forEach((course) => {
-        const isSelected = state.selectedCourseId === course.id;
-        const cachedBundle = routeCache.get(course.id) || null;
-        const card = document.createElement("article");
-        card.className = `course-card ${isSelected ? "selected" : ""}`;
-        card.id = `course-card-${course.id}`;
-        card.style.setProperty("--course-color", course.color);
-        card.style.setProperty("--course-tint", course.tint);
-
-        const flowPreview = course.places.map((p) => p.name).join(" → ");
-        const cachedSummaryPill = cachedBundle
-          ? `<span class="meta-pill">총 ${formatDistance(cachedBundle.totalDistance)} · ${formatMinutes(cachedBundle.totalDuration)}</span>`
-          : "";
-
-        card.innerHTML = `
-          <div class="course-card-header" role="button" tabindex="0" aria-expanded="${isSelected}">
-            <div class="course-top-row">
-              <span class="course-badge">
-                <span class="course-color-dot"></span>
-                코스 ${course.id}
-              </span>
-              <div class="card-header-right">
-                <span class="line-style-tag">${getRouteStyleLabel(course)}</span>
-                <button type="button" class="btn-card-copy-mini" data-copy-cid="${course.id}" title="코스 ${course.id} 바로가기 링크 복사">
-                  🔗 이 코스 링크 복사
-                </button>
-              </div>
-            </div>
-            <h2 class="course-name">${course.shortTitle}</h2>
-            <div class="course-meta-row">
-              <span class="meta-pill">📍 ${course.region}</span>
-              <span class="meta-pill">${getTransportLabelForBadge(course)}</span>
-              ${cachedSummaryPill}
-            </div>
-            <div class="course-preview-flow">${flowPreview}</div>
-          </div>
-          <div class="course-detail-body">
-            ${isSelected ? buildCourseTimelineHtml(course, cachedBundle) : ""}
-          </div>
-        `;
-
-        const headerCopyBtn = card.querySelector("[data-copy-cid]");
-        if (headerCopyBtn) {
-          headerCopyBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            copyCourseLink(course.id);
-          });
-        }
-
-        const headerEl = card.querySelector(".course-card-header");
-        headerEl.addEventListener("click", () => selectCourse(course.id));
-        headerEl.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            selectCourse(course.id);
-          }
-        });
-
-        if (isSelected) {
-          bindSelectedCardEvents(card, course, cachedBundle);
-        }
-
-        container.appendChild(card);
+      container.querySelector('[data-action="fit-course"]').addEventListener("click", () => {
+        fitSelectedCourse(course.id);
       });
-    }
 
-    function bindSelectedCardEvents(card, course, bundle) {
-      const btnCopyCourse = card.querySelector('[data-action="copy-course-link"]');
-      if (btnCopyCourse) {
-        btnCopyCourse.addEventListener("click", (e) => {
-          e.stopPropagation();
-          copyCourseLink(course.id);
-        });
-      }
+      container.querySelector('[data-action="show-all"]').addEventListener("click", () => {
+        showAllCourses(true);
+      });
 
-      const btnNativeShare = card.querySelector('[data-action="native-share-course"]');
-      if (btnNativeShare) {
-        btnNativeShare.addEventListener("click", (e) => {
-          e.stopPropagation();
-          shareCourseNative(course.id);
-        });
-      }
+      container.querySelector('[data-action="fit-with-base"]').addEventListener("click", () => {
+        fitCourseWithBasecamp(course.id);
+      });
 
-      const btnFitBase = card.querySelector('[data-action="fit-with-base"]');
-      if (btnFitBase) {
-        btnFitBase.addEventListener("click", (e) => {
-          e.stopPropagation();
-          fitCourseWithBasecamp(course.id);
-        });
-      }
-
-      const btnFitCourse = card.querySelector('[data-action="fit-course"]');
-      if (btnFitCourse) {
-        btnFitCourse.addEventListener("click", (e) => {
-          e.stopPropagation();
-          fitSelectedCourse(course.id);
-        });
-      }
-
-      card.querySelectorAll(".timeline-place-node").forEach((node) => {
-        node.addEventListener("click", (e) => {
-          e.stopPropagation();
-          focusPlace(course.id, Number(node.dataset.order));
+      container.querySelectorAll(".tl-stop-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          focusPlace(course.id, Number(row.dataset.order));
         });
       });
 
-      card.querySelectorAll(".timeline-leg-card").forEach((legCard) => {
-        const idx = Number(legCard.dataset.legIdx);
-        // 외부 길찾기 링크(<a>) 클릭 시에는 지도 이동 방지
-        legCard.querySelectorAll("a").forEach((anchor) => {
-          anchor.addEventListener("click", (ev) => ev.stopPropagation());
+      container.querySelectorAll(".tl-leg-box").forEach((box) => {
+        const idx = Number(box.dataset.legIdx);
+        box.querySelectorAll("a").forEach((a) => {
+          a.addEventListener("click", (ev) => ev.stopPropagation());
         });
 
-        legCard.addEventListener("mouseenter", () => {
+        box.addEventListener("mouseenter", () => {
           const latest = routeCache.get(course.id);
           if (latest && latest.legs[idx]) {
             highlightSegmentTemporarily(latest.legs[idx].coords, course.color);
           }
         });
 
-        legCard.addEventListener("mouseleave", () => {
+        box.addEventListener("mouseleave", () => {
           highlightLegLayerGroup.clearLayers();
         });
 
-        legCard.addEventListener("click", (e) => {
-          e.stopPropagation();
+        box.addEventListener("click", () => {
           const latest = routeCache.get(course.id);
-          if (isMobileViewport() && state.drawerMode === "expanded") {
-            setMobileDrawerMode("half");
+          if (isMobileViewport() && state.sheetMode === "expanded") {
+            setSheetMode("half");
           }
           if (latest && latest.legs[idx]) {
             fitBoundsSmart(L.latLngBounds(latest.legs[idx].coords), 17);
@@ -3569,64 +3201,122 @@
       });
     }
 
-    function syncActivePlaceInSidebar() {
-      document.querySelectorAll(".timeline-place-node").forEach((el) => el.classList.remove("active"));
-      if (!state.activePlaceKey) return;
-      const [cId, order] = state.activePlaceKey.split("-");
-      const card = document.getElementById(`course-card-${cId}`);
-      if (!card) return;
-      const node = card.querySelector(`.timeline-place-node[data-order="${order}"]`);
-      if (node) node.classList.add("active");
+    function renderOverviewListView(container) {
+      const filteredCourses = COURSES.filter((c) => {
+        if (state.transportFilter === "all") return true;
+        return c.transportCategory === state.transportFilter;
+      });
+
+      container.innerHTML = `
+        <!-- 1. 50사단 신병교육대 인라인 안내 -->
+        <section class="basecamp-inline-card" id="ovBasecampCard" style="cursor: pointer;">
+          <div class="basecamp-inline-top">
+            <div class="basecamp-inline-label">
+              <span class="basecamp-inline-icon">${ICONS.starFilled(12)}</span>
+              <span>육군 제50보병사단 신병교육대</span>
+            </div>
+            <span class="text-link-btn">위치 보기 ${ICONS.chevronRight(13)}</span>
+          </div>
+          <div class="basecamp-inline-tip">대구 북구 학정동 출발 기준점 · 코스를 선택하면 실도로 이동시간이 표시됩니다.</div>
+        </section>
+
+        <!-- 2. 이동수단 필터 칩 -->
+        <div class="overview-filter-bar" role="tablist" aria-label="권장 이동수단 필터">
+          <button type="button" class="overview-chip ${state.transportFilter === "all" ? "active" : ""}" data-filter="all">전체 10</button>
+          <button type="button" class="overview-chip ${state.transportFilter === "도보" ? "active" : ""}" data-filter="도보">${ICONS.walk(14)}<span>도보 3</span></button>
+          <button type="button" class="overview-chip ${state.transportFilter === "대중교통" ? "active" : ""}" data-filter="대중교통">${ICONS.transit(14)}<span>대중교통·택시 4</span></button>
+          <button type="button" class="overview-chip ${state.transportFilter === "자차" ? "active" : ""}" data-filter="자차">${ICONS.car(14)}<span>자차 3</span></button>
+        </div>
+
+        <!-- 3. 10개 코스 카드 리스트 -->
+        <div class="overview-cards-stack">
+          ${filteredCourses
+            .map((course) => {
+              const flowText = course.places.map((p) => p.name).join(" → ");
+              const cached = routeCache.get(course.id);
+              const distText = cached ? ` · ${formatDistance(cached.totalDistance)}` : "";
+              return `
+                <article class="overview-course-card" data-cid="${course.id}" style="--c-accent: ${course.color};">
+                  <div class="ov-card-main">
+                    <div class="ov-card-top">
+                      <span class="ov-num-pill"><span class="dot"></span><span>코스 ${course.id}</span></span>
+                      <span class="ov-meta-text">${course.region} · ${course.transport}${distText}</span>
+                    </div>
+                    <h2 class="ov-card-title">${course.shortTitle}</h2>
+                    <div class="ov-card-places">${flowText}</div>
+                  </div>
+                  <div class="ov-card-right">
+                    <button type="button" class="ov-copy-icon-btn" data-copy-cid="${course.id}" title="이 코스 링크 복사" aria-label="코스 ${course.id} 링크 복사">
+                      ${ICONS.link(14)}
+                    </button>
+                    <span style="color: #c7c7cc;">${ICONS.chevronRight(15)}</span>
+                  </div>
+                </article>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+
+      container.querySelector("#ovBasecampCard").addEventListener("click", focusBasecamp);
+
+      container.querySelectorAll(".overview-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          state.transportFilter = chip.dataset.filter;
+          renderOverviewListView(container);
+        });
+      });
+
+      container.querySelectorAll(".overview-course-card").forEach((cardEl) => {
+        const cid = Number(cardEl.dataset.cid);
+        cardEl.addEventListener("click", () => {
+          selectCourse(cid, { fit: true });
+        });
+      });
+
+      container.querySelectorAll("[data-copy-cid]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          copyCourseLink(Number(btn.dataset.copyCid));
+        });
+      });
     }
 
-    function updateStatusUI() {
-      const dotEl = document.getElementById("statusDot");
-      const textEl = document.getElementById("statusText");
-      const resetEl = document.getElementById("statusResetBtn");
-      const btnAll = document.getElementById("btnAllCourses");
-      const topCopyLabel = document.getElementById("btnTopCopyLabel");
-      const collapsedDot = document.getElementById("collapsedDot");
-      const collapsedTitle = document.getElementById("collapsedTitle");
+    function renderSheetContent(resetScroll = false) {
+      renderSheetHeaderTitle();
+      renderCoursePillStrip();
+
+      const scrollBody = document.getElementById("sheetScrollBody");
+      if (resetScroll) {
+        scrollBody.scrollTop = 0;
+      }
 
       if (state.selectedCourseId === null) {
-        dotEl.style.background = "#0f172a";
-        textEl.textContent = "전체 10개 코스 한눈에 보기 (시내 겹침 방지 미니 마커)";
-        resetEl.style.display = "none";
-        btnAll.classList.add("active");
-        if (topCopyLabel) topCopyLabel.textContent = "🔗 전체 지도 링크 복사";
-        if (collapsedDot) collapsedDot.style.background = "#0f172a";
-        if (collapsedTitle) collapsedTitle.textContent = "전체 10개 코스 보기 중";
+        renderOverviewListView(scrollBody);
       } else {
         const course = COURSES.find((c) => c.id === state.selectedCourseId);
-        const cached = routeCache.get(course.id);
-        dotEl.style.background = course.color;
-        if (state.isLoadingRoute && !cached) {
-          textEl.textContent = `${course.title} · 실제 경로 불러오는 중...`;
-        } else if (cached) {
-          textEl.textContent = `${course.title} (${formatDistance(cached.totalDistance)} · ${formatMinutes(cached.totalDuration)})`;
-        } else {
-          textEl.textContent = `${course.title}`;
-        }
-        resetEl.style.display = "inline-block";
-        btnAll.classList.remove("active");
-        if (topCopyLabel) topCopyLabel.textContent = "🔗 이 코스 링크 복사";
-        if (collapsedDot) collapsedDot.style.background = course.color;
-        if (collapsedTitle) collapsedTitle.textContent = course.title;
+        const cached = routeCache.get(course.id) || null;
+        renderSelectedCourseDetailView(scrollBody, course, cached);
       }
     }
 
+    function syncActivePlaceInTimeline() {
+      document.querySelectorAll(".tl-stop-row").forEach((row) => row.classList.remove("active"));
+      if (!state.activePlaceKey) return;
+      const [, order] = state.activePlaceKey.split("-");
+      const target = document.querySelector(`.tl-stop-row[data-order="${order}"]`);
+      if (target) target.classList.add("active");
+    }
+
     // =========================================================================
-    // 10. 핵심 제어 함수 (코스 선택 + On-Demand OSRM 호출 / 전체 보기 / 장소 이동)
+    // 11. 핵심 제어 액션 (코스 선택 / 전체 보기 / 장소 이동)
     // =========================================================================
-    async function selectCourse(courseId, options = { fit: true, scrollCard: true }) {
+    async function selectCourse(courseId, options = { fit: true }) {
       const course = COURSES.find((c) => c.id === courseId);
       if (!course) return;
 
       const seq = ++selectionSeq;
-
-      if (state.transportFilter !== "all" && course.transportCategory !== state.transportFilter) {
-        setTransportFilter("all", false);
-      }
+      const isSwitchingCourse = state.selectedCourseId !== courseId;
 
       state.selectedCourseId = courseId;
       state.activePlaceKey = null;
@@ -3636,34 +3326,20 @@
       const alreadyCached = routeCache.get(courseId) || null;
       state.isLoadingRoute = !alreadyCached;
 
-      renderSidebarCourses();
+      renderSheetContent(isSwitchingCourse);
       renderSelectedCourseOnMap(course, alreadyCached);
-      updateStatusUI();
-
-      if (isMobileViewport() && state.drawerMode === "expanded") {
-        setMobileDrawerMode("half");
-      }
-
-      if (options.scrollCard) {
-        requestAnimationFrame(() => {
-          const cardEl = document.getElementById(`course-card-${courseId}`);
-          if (cardEl) cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-      }
 
       if (options.fit) {
         fitSelectedCourse(courseId, alreadyCached);
       }
 
-      // 캐시가 없을 때만 OSRM API 요청 후 메모리에 캐싱
       if (!alreadyCached) {
         const fetchedBundle = await getOrFetchCourseRoute(course);
         if (seq !== selectionSeq || state.selectedCourseId !== courseId) return;
 
         state.isLoadingRoute = false;
         renderSelectedCourseOnMap(course, fetchedBundle);
-        renderSidebarCourses();
-        updateStatusUI();
+        renderSheetContent(false);
 
         if (options.fit && !state.activePlaceKey) {
           fitSelectedCourse(courseId, fetchedBundle);
@@ -3679,9 +3355,8 @@
       map.closePopup();
       syncUrlQueryParam(null);
 
-      renderSidebarCourses();
+      renderSheetContent(true);
       renderAllCoursesOverview();
-      updateStatusUI();
 
       if (fitMap) {
         const allPts = [[BASECAMP.lat, BASECAMP.lng]];
@@ -3694,8 +3369,8 @@
       const course = COURSES.find((c) => c.id === courseId);
       if (!course) return;
       map.closePopup();
-      if (isMobileViewport() && state.drawerMode === "expanded") {
-        setMobileDrawerMode("half");
+      if (isMobileViewport() && state.sheetMode === "expanded") {
+        setSheetMode("half");
       }
       const bundle = optionalBundle || routeCache.get(courseId);
       const pts = bundle && bundle.fullCoords && bundle.fullCoords.length > 1
@@ -3712,12 +3387,12 @@
 
       if (!state.showBaseRoute) {
         state.showBaseRoute = true;
-        document.getElementById("btnToggleBaseRoute").classList.add("active");
+        document.getElementById("btnBaseRoutePill").classList.add("active");
         renderBaseDepartureRoute(course, routeCache.get(courseId));
       }
 
-      if (isMobileViewport() && state.drawerMode === "expanded") {
-        setMobileDrawerMode("half");
+      if (isMobileViewport() && state.sheetMode === "expanded") {
+        setSheetMode("half");
       }
 
       const bundle = routeCache.get(courseId);
@@ -3737,15 +3412,15 @@
       if (!course) return;
 
       if (state.selectedCourseId !== courseId) {
-        await selectCourse(courseId, { fit: false, scrollCard: true });
+        await selectCourse(courseId, { fit: false });
       }
 
       state.activePlaceKey = `${courseId}-${order}`;
       refreshActiveMarkerIcons(course);
-      syncActivePlaceInSidebar();
+      syncActivePlaceInTimeline();
 
-      if (isMobileViewport() && state.drawerMode === "expanded") {
-        setMobileDrawerMode("half");
+      if (isMobileViewport() && state.sheetMode === "expanded") {
+        setSheetMode("half");
       }
 
       const place = course.places.find((p) => p.order === order);
@@ -3756,8 +3431,15 @@
       flyToAndOpenPopup(place.lat, place.lng, Math.max(map.getZoom(), targetZoom), marker);
     }
 
+    function focusBasecamp() {
+      if (isMobileViewport() && state.sheetMode === "expanded") {
+        setSheetMode("half");
+      }
+      flyToAndOpenPopup(BASECAMP.lat, BASECAMP.lng, 14, basecampMarker);
+    }
+
     window.selectCourseFromPopup = async (courseId, optionalOrder) => {
-      await selectCourse(courseId, { fit: !optionalOrder, scrollCard: true });
+      await selectCourse(courseId, { fit: !optionalOrder });
       if (optionalOrder) {
         focusPlace(courseId, optionalOrder);
       }
@@ -3766,58 +3448,36 @@
     window.fitSelectedCourse = fitSelectedCourse;
 
     // =========================================================================
-    // 11. UI 컨트롤 & 모바일 하단 드로어 이벤트 연결
+    // 12. 플로팅 컨트롤(iOS Segmented Control, 50사단 필) & 바텀 시트 제스처 연결
     // =========================================================================
-    function setTransportFilter(filterVal, reRender = true) {
-      state.transportFilter = filterVal;
-      document.querySelectorAll(".filter-chip").forEach((chip) => {
-        chip.classList.toggle("active", chip.dataset.filter === filterVal);
-      });
-      if (reRender) renderSidebarCourses();
-    }
-
-    document.querySelectorAll(".filter-chip").forEach((chip) => {
-      chip.addEventListener("click", () => setTransportFilter(chip.dataset.filter, true));
+    document.getElementById("btnHeaderCopy").addEventListener("click", () => {
+      copyCourseLink(state.selectedCourseId);
     });
 
-    document.getElementById("btnAllCourses").addEventListener("click", () => {
-      setTransportFilter("all", false);
-      showAllCourses(true);
+    document.getElementById("btnHeaderShare").addEventListener("click", () => {
+      shareCourseNative(state.selectedCourseId);
     });
 
-    document.getElementById("statusResetBtn").addEventListener("click", () => {
-      showAllCourses(true);
-    });
-
-    // 기준점 바로가기 바
-    const basecampBarEl = document.getElementById("basecampBar");
-    function focusBasecamp() {
-      if (isMobileViewport() && state.drawerMode === "expanded") {
-        setMobileDrawerMode("half");
-      }
-      flyToAndOpenPopup(BASECAMP.lat, BASECAMP.lng, 14, basecampMarker);
-    }
-    basecampBarEl.addEventListener("click", focusBasecamp);
-    basecampBarEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
+    const btnBaseRoutePill = document.getElementById("btnBaseRoutePill");
+    btnBaseRoutePill.addEventListener("click", () => {
+      if (state.selectedCourseId === null) {
         focusBasecamp();
+        return;
       }
-    });
-
-    // 50사단 출발 도로경로 토글
-    const btnToggleBaseRoute = document.getElementById("btnToggleBaseRoute");
-    btnToggleBaseRoute.addEventListener("click", () => {
       state.showBaseRoute = !state.showBaseRoute;
-      btnToggleBaseRoute.classList.toggle("active", state.showBaseRoute);
-      if (state.selectedCourseId !== null) {
-        const course = COURSES.find((c) => c.id === state.selectedCourseId);
-        renderBaseDepartureRoute(course, routeCache.get(state.selectedCourseId));
+      btnBaseRoutePill.classList.toggle("active", state.showBaseRoute);
+      const course = COURSES.find((c) => c.id === state.selectedCourseId);
+      renderBaseDepartureRoute(course, routeCache.get(state.selectedCourseId));
+      if (state.showBaseRoute) {
+        fitCourseWithBasecamp(state.selectedCourseId);
+      } else {
+        fitSelectedCourse(state.selectedCourseId);
       }
     });
 
-    // 배경 지도 스타일 전환 ([모노톤 / 컬러 지도 / 위성 지도])
-    function setMapStyle(styleMode) {
+    // iOS Segmented Control ([모노톤 / 컬러 / 위성])
+    const segThumbEl = document.getElementById("segThumb");
+    function setMapStyle(styleMode, idx) {
       if (styleMode === currentMapStyle) return;
       currentMapStyle = styleMode;
 
@@ -3831,150 +3491,125 @@
         mapEl.classList.toggle("map-style-mono", styleMode === "mono");
       }
 
-      document.querySelectorAll("[data-map-style]").forEach((btn) => {
+      segThumbEl.style.transform = `translateX(${idx * 100}%)`;
+      document.querySelectorAll(".ios-seg-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.mapStyle === styleMode);
       });
     }
 
-    document.querySelectorAll("[data-map-style]").forEach((btn) => {
+    document.querySelectorAll(".ios-seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        setMapStyle(btn.dataset.mapStyle);
+        setMapStyle(btn.dataset.mapStyle, Number(btn.dataset.idx));
       });
     });
 
-    // 상단 링크 복사 & 모바일 네이티브 공유(Web Share API) 버튼
-    const btnTopCopyLink = document.getElementById("btnTopCopyLink");
-    const btnTopNativeShare = document.getElementById("btnTopNativeShare");
-    const btnCollapsedCopy = document.getElementById("btnCollapsedCopy");
+    // 모바일 바텀 시트 높이 전환 및 실시간 터치 드래그
+    const sheetPanelEl = document.getElementById("sheetPanel");
+    const sheetGrabberEl = document.getElementById("sheetGrabber");
+    const sheetHeaderRowEl = document.getElementById("sheetHeaderRow");
+    const btnSheetToggleEl = document.getElementById("btnSheetToggle");
 
-    if (canUseWebShare && btnTopNativeShare) {
-      btnTopNativeShare.classList.add("supported");
-    }
+    function setSheetMode(mode) {
+      state.sheetMode = mode;
+      sheetPanelEl.style.height = "";
+      sheetPanelEl.classList.remove("is-dragging", "sheet-collapsed", "sheet-half", "sheet-expanded");
+      sheetPanelEl.classList.add(`sheet-${mode}`);
 
-    btnTopCopyLink.addEventListener("click", () => {
-      copyCourseLink(state.selectedCourseId);
-    });
-
-    btnTopNativeShare.addEventListener("click", () => {
-      shareCourseNative(state.selectedCourseId);
-    });
-
-    btnCollapsedCopy.addEventListener("click", (e) => {
-      e.stopPropagation();
-      copyCourseLink(state.selectedCourseId);
-    });
-
-    // 모바일 바텀 시트(Bottom Sheet) 실시간 드래그 및 접기/펼치기 제어
-    const sidebarEl = document.getElementById("sidebar");
-    const drawerHandleEl = document.getElementById("drawerHandle");
-    const sidebarHeaderEl = document.getElementById("sidebarHeader");
-    const btnMobileSheetFold = document.getElementById("btnMobileSheetFold");
-    const btnSheetExpand = document.getElementById("btnSheetExpand");
-    const sheetCollapsedBarEl = document.getElementById("sheetCollapsedBar");
-
-    function setMobileDrawerMode(mode) {
-      state.drawerMode = mode;
-      sidebarEl.style.height = "";
-      sidebarEl.classList.remove("is-dragging", "drawer-collapsed", "drawer-half", "drawer-expanded");
-      sidebarEl.classList.add(`drawer-${mode}`);
-      if (btnMobileSheetFold) {
-        btnMobileSheetFold.textContent = mode === "expanded" ? "반창으로 ▼" : "지도 넓게 ▼";
+      if (mode === "collapsed") {
+        btnSheetToggleEl.innerHTML = ICONS.chevronUp(16);
+      } else {
+        btnSheetToggleEl.innerHTML = ICONS.chevronDown(16);
       }
     }
 
-    btnMobileSheetFold.addEventListener("click", (e) => {
+    btnSheetToggleEl.addEventListener("click", (e) => {
       e.stopPropagation();
-      setMobileDrawerMode(state.drawerMode === "expanded" ? "half" : "collapsed");
+      if (state.sheetMode === "collapsed") {
+        setSheetMode("half");
+      } else if (state.sheetMode === "expanded") {
+        setSheetMode("half");
+      } else {
+        setSheetMode("collapsed");
+      }
     });
 
-    btnSheetExpand.addEventListener("click", (e) => {
-      e.stopPropagation();
-      setMobileDrawerMode("half");
-    });
-
-    sheetCollapsedBarEl.addEventListener("click", () => {
-      setMobileDrawerMode("half");
+    sheetGrabberEl.addEventListener("click", () => {
+      if (didDragSheet) return;
+      const nextMap = { collapsed: "half", half: "expanded", expanded: "collapsed" };
+      setSheetMode(nextMap[state.sheetMode] || "half");
     });
 
     let dragStartY = null;
-    let dragStartHeight = 0;
-    let didDragMove = false;
+    let dragStartH = 0;
+    let didDragSheet = false;
 
-    function startSheetDrag(e) {
+    function onSheetTouchStart(e) {
       if (!isMobileViewport()) return;
-      if (e.target.closest("button, a, .basecamp-bar")) return;
+      if (e.target.closest("button, a")) return;
       dragStartY = e.touches[0].clientY;
-      dragStartHeight = sidebarEl.getBoundingClientRect().height;
-      didDragMove = false;
-      sidebarEl.classList.add("is-dragging");
+      dragStartH = sheetPanelEl.getBoundingClientRect().height;
+      didDragSheet = false;
+      sheetPanelEl.classList.add("is-dragging");
     }
 
-    function moveSheetDrag(e) {
+    function onSheetTouchMove(e) {
       if (dragStartY === null || !isMobileViewport()) return;
-      const currentY = e.touches[0].clientY;
-      const dy = dragStartY - currentY; // 위로 끌면 +
-      if (Math.abs(dy) > 10) didDragMove = true;
-      if (!didDragMove) return;
+      const dy = dragStartY - e.touches[0].clientY;
+      if (Math.abs(dy) > 8) didDragSheet = true;
+      if (!didDragSheet) return;
 
-      const minH = 86;
+      const minH = 98;
       const maxH = window.innerHeight * 0.88;
-      const nextH = Math.max(minH, Math.min(maxH, dragStartHeight + dy));
-      sidebarEl.style.height = `${nextH}px`;
+      const nextH = Math.max(minH, Math.min(maxH, dragStartH + dy));
+      sheetPanelEl.style.height = `${nextH}px`;
     }
 
-    function endSheetDrag(e) {
+    function onSheetTouchEnd(e) {
       if (dragStartY === null) return;
-      sidebarEl.classList.remove("is-dragging");
+      sheetPanelEl.classList.remove("is-dragging");
 
-      if (!didDragMove) {
+      if (!didDragSheet) {
         dragStartY = null;
-        sidebarEl.style.height = "";
+        sheetPanelEl.style.height = "";
         return;
       }
 
-      const endY = e.changedTouches[0].clientY;
-      const dy = endY - dragStartY; // 아래로 내리면 +
-      const finalRatio = sidebarEl.getBoundingClientRect().height / window.innerHeight;
+      const dy = e.changedTouches[0].clientY - dragStartY;
+      const ratio = sheetPanelEl.getBoundingClientRect().height / window.innerHeight;
       dragStartY = null;
 
-      if (dy < -45) {
-        setMobileDrawerMode(state.drawerMode === "collapsed" ? "half" : "expanded");
-      } else if (dy > 45) {
-        setMobileDrawerMode(state.drawerMode === "expanded" ? "half" : "collapsed");
-      } else if (finalRatio < 0.26) {
-        setMobileDrawerMode("collapsed");
-      } else if (finalRatio > 0.66) {
-        setMobileDrawerMode("expanded");
+      if (dy < -42) {
+        setSheetMode(state.sheetMode === "collapsed" ? "half" : "expanded");
+      } else if (dy > 42) {
+        setSheetMode(state.sheetMode === "expanded" ? "half" : "collapsed");
+      } else if (ratio < 0.28) {
+        setSheetMode("collapsed");
+      } else if (ratio > 0.68) {
+        setSheetMode("expanded");
       } else {
-        setMobileDrawerMode("half");
+        setSheetMode("half");
       }
 
-      setTimeout(() => { didDragMove = false; }, 50);
+      setTimeout(() => { didDragSheet = false; }, 50);
     }
 
-    drawerHandleEl.addEventListener("click", () => {
-      if (didDragMove) return;
-      const cycle = { collapsed: "half", half: "expanded", expanded: "collapsed" };
-      setMobileDrawerMode(cycle[state.drawerMode] || "half");
-    });
-
-    [drawerHandleEl, sidebarHeaderEl].forEach((el) => {
-      el.addEventListener("touchstart", startSheetDrag, { passive: true });
-      el.addEventListener("touchmove", moveSheetDrag, { passive: true });
-      el.addEventListener("touchend", endSheetDrag, { passive: true });
+    [sheetGrabberEl, sheetHeaderRowEl].forEach((el) => {
+      el.addEventListener("touchstart", onSheetTouchStart, { passive: true });
+      el.addEventListener("touchmove", onSheetTouchMove, { passive: true });
+      el.addEventListener("touchend", onSheetTouchEnd, { passive: true });
     });
 
     window.addEventListener("resize", () => {
       if (!isMobileViewport()) {
-        sidebarEl.style.height = "";
+        sheetPanelEl.style.height = "";
       }
       map.invalidateSize();
     });
 
     // =========================================================================
-    // 12. URL 파라미터(?course=3 등) 파싱 및 초기 포커스 실행
+    // 13. URL 파라미터(?course=3 등) 파싱 및 초기 로드 실행
     // =========================================================================
-    function initFromUrlParams() {
+    function initAppFromUrl() {
       const params = new URLSearchParams(window.location.search);
       const rawCourse = params.get("course");
 
@@ -3984,30 +3619,25 @@
       }
 
       let initialCourseId = 1;
-      let hasExplicitCourseParam = false;
-
       if (rawCourse !== null) {
         const parsed = parseInt(rawCourse, 10);
         if (COURSES.some((c) => c.id === parsed)) {
           initialCourseId = parsed;
-          hasExplicitCourseParam = true;
         }
       }
 
       const rawPlace = parseInt(params.get("place") || "", 10);
       const validPlace = rawPlace >= 1 && rawPlace <= 5 ? rawPlace : null;
 
-      selectCourse(initialCourseId, {
-        fit: !validPlace,
-        scrollCard: hasExplicitCourseParam
-      }).then(() => {
+      selectCourse(initialCourseId, { fit: !validPlace }).then(() => {
         if (validPlace) {
           focusPlace(initialCourseId, validPlace);
         }
       });
     }
 
-    initFromUrlParams();
+    initAppFromUrl();
   </script>
 </body>
 </html>
+
